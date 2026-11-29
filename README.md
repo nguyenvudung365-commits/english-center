@@ -4,7 +4,7 @@
 
 ### Hệ thống quản lý trung tâm Tiếng Anh
 
-Backend .NET theo kiến trúc Modular Monolith, tổ chức nghiệp vụ thành các module độc lập.
+Ứng dụng web React và API .NET theo kiến trúc Modular Monolith, tổ chức nghiệp vụ thành các module độc lập.
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Npgsql-4169E1?style=flat-square&logo=postgresql&logoColor=white)
@@ -19,27 +19,24 @@ Backend .NET theo kiến trúc Modular Monolith, tổ chức nghiệp vụ thàn
 
 ## Tổng quan
 
-English Center hướng tới quản lý toàn bộ luồng vận hành đào tạo: tài khoản, lớp học, lịch học, ghi danh, điểm danh, bài tập, học phí và thông báo. Hệ thống phục vụ ba nhóm người dùng chính: học viên, giáo viên và giáo vụ/quản trị.
+English Center quản lý tài khoản, lớp học, lịch học, ghi danh, điểm danh, bài tập, học phí và thông báo. Giao diện phân quyền theo bốn vai trò: **Admin**, **Giáo vụ** (`Staff`), **Giáo viên** (`Teacher`) và **Học viên** (`Student`).
 
 Dự án sử dụng **một ứng dụng triển khai, nhiều module nghiệp vụ**. Mỗi module có ranh giới dữ liệu và các tầng riêng, giúp các thành viên phát triển song song mà vẫn giữ khả năng kiểm thử và tích hợp.
 
-> Dự án đang phát triển. Nhánh TV3 đã tích hợp `develop` tại `fc3542d`, gồm phần TV1 tuần 3 trong [PR #8](https://github.com/nguyenvudung365-commits/english-center/pull/8). Việc có cấu hình CI/CD không đồng nghĩa hệ thống đã được triển khai production.
+**Web trình bày:** [englishcenter.nguyenvudung.id.vn](https://englishcenter.nguyenvudung.id.vn/). Mã đã lên `main` không đồng nghĩa website đã chạy bản mới; kiểm tra kết quả CI và triển khai riêng.
 
 ## Trạng thái
 
 | Phạm vi | Hiện trạng |
 |---|---|
 | Nền tảng | Solution 5 module, Event Bus in-memory, DbContext/schema riêng, Swagger, health endpoint |
-| Identity | Đã tích hợp vào develop: đăng nhập, JWT, refresh token, đăng xuất, đổi mật khẩu, tạo tài khoản và phân quyền |
-| TV1 tuần 3 — PR #8 | Bổ sung `ICurrentUser`, đọc claim an toàn, chuẩn phản hồi lỗi tại Host, API phát lại sự kiện tài khoản và kiểm thử phân quyền/hợp đồng lỗi |
-| Academic | Đã tích hợp US-07: tạo/đọc lớp, danh mục khóa học mẫu, danh sách giáo viên đồng bộ từ `UserRegistered`, validation, phân quyền và event `ClassCreated` |
-| Enrollment → Finance | US-12/US-23: lưu ghi danh và hóa đơn vào database, chặn trùng/đầy/kết thúc, transaction sĩ số, hóa đơn duy nhất theo EnrollmentId, đúng học phí/hạn; có replay đối soát và danh sách lớp của học viên |
-| Kiểm thử | Bản TV3 tuần 3 tích hợp develop `fc3542d`, ngày 05/11/2026: **281 passed, 0 failed, 0 skipped**, gồm PostgreSQL thật của Identity và TV3 |
-| Nghiệp vụ tiếp theo | Lịch học/lịch dạy, xác nhận thanh toán, bài tập, lưu file và thông báo tiếp tục được phát triển |
-| Docker và CI/CD | `develop` đã có Dockerfile multi-stage, Compose, GitHub Actions, Jenkinsfile và script smoke container; xem phạm vi và giới hạn bên dưới |
-| PostgreSQL | Identity/Academic/Enrollment/Finance có migration; CI đã cấu hình server kiểm thử riêng và bật cả test PostgreSQL của Identity lẫn TV3 |
+| Identity | Đăng nhập, làm mới và thu hồi phiên, đổi mật khẩu, quản lý tài khoản và hồ sơ cá nhân theo quyền |
+| Academic | Quản lý lớp, lịch học/lịch dạy, điểm danh, tài liệu, bài tập, đề thi, chấm điểm và luyện tập |
+| Enrollment → Finance | Ghi danh theo sĩ số và điều kiện lớp, lập hóa đơn theo ghi danh, theo dõi học phí và thanh toán |
+| MediaNotification | Lưu tệp qua URL ký, thông báo, bảng tin lớp, phản hồi và câu hỏi thường gặp |
+| Docker và CI/CD | Docker Compose, GitHub Actions, GHCR và Jenkins; xem [phạm vi kiểm chứng](#cicd-và-giới-hạn-kiểm-chứng) |
 
-Số liệu kiểm thử trên là kết quả local tại thời điểm bàn giao, không phải trạng thái CI trực tiếp. Repository hiện chưa có bản phát hành production.
+**Cập nhật giao diện:** Ảnh đại diện trên thanh bên đồng bộ sau khi lưu hồ sơ và hiển thị biểu tượng mặc định nếu ảnh không tải được. Khi tải ảnh bị lỗi kết nối hoặc quá hạn, giao diện báo rõ hồ sơ chưa được lưu. Màn đăng nhập có nút **Hiện/Ẩn mật khẩu**; Giáo vụ và Admin có nút **Tìm lớp học** cùng ba chế độ lịch: **Lịch học**, **Tạo lịch học** và **Thêm nhiều buổi từ lịch**.
 
 ## Kiến trúc
 
@@ -101,6 +98,7 @@ Các khối dữ liệu biểu diễn **schema riêng trong PostgreSQL**, không
 │   ├── EnglishCenter.Academic.Tests/
 │   ├── EnglishCenter.BuildingBlocks.Tests/
 │   └── EnglishCenter.IntegrationTests/
+├── frontend/                      # Web React, TypeScript và Vite
 ├── Directory.Build.props
 ├── Directory.Packages.props        # Quản lý phiên bản NuGet tập trung
 ├── Dockerfile
@@ -118,7 +116,8 @@ Các khối dữ liệu biểu diễn **schema riêng trong PostgreSQL**, không
 ### Yêu cầu
 
 - Git và **.NET SDK 10.0.400** hoặc phiên bản tương thích theo `global.json`.
-- PostgreSQL để chạy nghiệp vụ Identity/Academic với dữ liệu thật.
+- PostgreSQL 17 để chạy các luồng nghiệp vụ với dữ liệu thật.
+- Node.js 22 để chạy frontend trực tiếp.
 - Docker Engine/Desktop và Docker Compose v2 nếu chạy bằng container.
 - EF CLI 10.x nếu quản lý migration bằng dòng lệnh. Khởi tạo qua host không yêu cầu EF CLI.
 
@@ -127,7 +126,6 @@ Các khối dữ liệu biểu diễn **schema riêng trong PostgreSQL**, không
 ```bash
 git clone https://github.com/nguyenvudung365-commits/english-center.git
 cd english-center
-git switch develop
 dotnet restore EnglishCenter.sln
 dotnet build EnglishCenter.sln -c Release
 dotnet run --project src/Host/EnglishCenter.Api
@@ -140,6 +138,18 @@ dotnet run --project src/Host/EnglishCenter.Api
 | http://localhost:5080/api/identity/ping | Kiểm tra đăng ký module Identity |
 
 Mặc định host không chạy migration lúc khởi động, nên Swagger và ping có thể hoạt động khi chưa cấu hình database. `/health` là kiểm tra hoạt động của host, **chưa kiểm tra kết nối PostgreSQL hay R2/S3**. Endpoint nghiệp vụ cần database đã khởi tạo.
+
+### Chạy giao diện web
+
+Khi API đang chạy ở cổng `5080`, mở terminal khác từ thư mục gốc:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Mở địa chỉ Vite in ra. Vite chuyển `/api` sang `http://127.0.0.1:5080`. Xem thêm [hướng dẫn frontend](frontend/README.md).
 
 ### Khởi tạo Identity và admin
 
@@ -187,7 +197,7 @@ Development tự sinh signing key trong bộ nhớ nếu chưa có cấu hình. 
 Copy-Item .env.example .env
 ```
 
-Trong `.env`, cấu hình `POSTGRES_PASSWORD`, `JWT_SIGNING_KEY` (ít nhất 32 byte UTF-8), `MEDIA_STORAGE_ENDPOINT`, `MEDIA_STORAGE_PUBLIC_ENDPOINT`, `MEDIA_STORAGE_BUCKET` và cặp R2 **Access Key ID / Secret Access Key** qua `MEDIA_STORAGE_ACCESS_KEY`/`MEDIA_STORAGE_SECRET_KEY`. Hai endpoint dùng cùng S3 API HTTPS từ Cloudflare, ví dụ `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, **không thêm tên bucket**, không dùng domain website hoặc `r2.dev`. Region là `auto`. Token chỉ có Object Read & Write cho bucket cần dùng; không dùng Token value thay Secret Access Key. Bucket giữ private; CORS cấu hình trên Cloudflare, xem [hướng dẫn storage](docs/api/media-storage.md).
+Trong `.env`, cấu hình `POSTGRES_PASSWORD`, `JWT_SIGNING_KEY` (ít nhất 32 byte UTF-8), `MEDIA_STORAGE_ENDPOINT`, `MEDIA_STORAGE_PUBLIC_ENDPOINT`, `MEDIA_STORAGE_BUCKET` và cặp R2 **Access Key ID / Secret Access Key** qua `MEDIA_STORAGE_ACCESS_KEY`/`MEDIA_STORAGE_SECRET_KEY`. Hai endpoint dùng cùng S3 API HTTPS từ Cloudflare, ví dụ `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, **không thêm tên bucket**, không dùng domain website hoặc `r2.dev`. Region là `auto`. Token chỉ có Object Read & Write cho bucket cần dùng; không dùng Token value thay Secret Access Key. Bucket giữ private; cấu hình CORS trên Cloudflare cho đúng origin của web để trình duyệt có thể tải tệp trực tiếp.
 
 Nếu cần admin đầu tiên, đặt thêm `BOOTSTRAP_ADMIN_EMAIL` và `BOOTSTRAP_ADMIN_PASSWORD` (8–128 ký tự). Đây là mật khẩu website riêng, không phải mật khẩu email/VPS. Không commit `.env` hoặc secret thật. Cả hai stack Compose bật migration Identity, Academic, Enrollment, Finance và MediaNotification; không cần override Academic.
 
@@ -234,8 +244,6 @@ MinIO API/console chỉ bind loopback `9000`/`9001`. API chờ `minio-init` tạ
 Nếu quét thấy commit trước khi CI xuất bản xong, Jenkins chờ khoảng một giờ. Nếu quá hạn hoặc GitHub/GHCR lỗi, kiểm tra CI rồi chạy lại job `main`. Nếu cần tái xuất bản, chạy lại lượt CI **push** gốc của commit hiện tại trên `main`, không dùng **Run workflow**. Manifest giữ 90 ngày; nếu artifact `release-images` đã hết hạn (giữ 3 ngày), chọn **Re-run all jobs** để tạo lại cả hai artifact. Jenkins kiểm tra lại đầu `main` ngay trước rollout, yêu cầu Compose gốc đã có API/web, chỉ cập nhật hai service này, dừng nếu PostgreSQL không healthy hoặc không gắn đúng volume, rồi kiểm tra `/api/identity/ping` qua Nginx. Có thể gián đoạn ngắn, không tự rollback vì API có thể đã chạy migration. Kiểm tra nội bộ không thay cho kiểm tra HTTPS qua Cloudflare hoặc upload R2 thật.
 
 Smoke script cần Bash, Docker Compose, `curl`, `jq` và `openssl`. Các test `tests/scripts/*-tests.sh` dùng lệnh giả lập hoặc kiểm tra cấu hình Compose; không triển khai VPS. Xem kết quả CI tại [GitHub Actions](https://github.com/nguyenvudung365-commits/english-center/actions).
-
-Tại commit `1cddae3`, [CI của PR #8](https://github.com/nguyenvudung365-commits/english-center/actions/runs/41798374475) đã hoàn tất thành công cả `build-and-test` và `container-smoke`. Kết quả smoke chỉ xác nhận phạm vi script mô tả ở trên; commit README mới sẽ kích hoạt lượt CI riêng.
 
 ## API
 
@@ -311,6 +319,17 @@ Migration `UnifyEnrollmentMembership` hợp nhất quyền bài tập cũ vào b
 dotnet test EnglishCenter.sln -c Release
 ```
 
+Frontend (từ thư mục gốc):
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+Bản cập nhật giao diện [`33f0a5c`](https://github.com/nguyenvudung365-commits/english-center/commit/33f0a5c715854f488ac96568d1c7d1e648d87d5a) đạt **764/764 test frontend** và build thành công trên máy phát triển. Kết quả này không xác nhận upload R2 hoặc bản đang chạy trên VPS.
+
 | Bộ kiểm thử | Phạm vi |
 |---|---|
 | ArchitectureTests | Ranh giới module, dependency và ProjectReference |
@@ -335,19 +354,7 @@ bash scripts/ci-postgres.sh             # Chạy 4 Identity + 2 Media trên Post
 
 Runner sinh mật khẩu riêng, mở cổng PostgreSQL ngẫu nhiên chỉ trên loopback, chờ database sẵn sàng rồi chạy bộ test Identity và Media (migration riêng, CAS revision đồng thời, chặn owner khác). Runner yêu cầu TRX có ít nhất 6 test đã chạy, tất cả đạt và không bỏ qua; lỗi test, thiếu báo cáo hoặc database không sẵn sàng đều làm bước CI thất bại. Container và volume tạm được dọn sau khi chạy; không sử dụng database hay credential triển khai. Báo cáo thật được lưu dưới `TestResults/Postgres/<run-id>/`. Mock chạy trong thư mục tạm riêng, không tạo bằng chứng PostgreSQL giả trong `TestResults`.
 
-GitHub Actions có bước **Identity và Media trên PostgreSQL thật** riêng bên cạnh test thường và smoke Compose. Compose hiện bật migration Identity, Academic và MediaNotification khi API khởi động. API cấp presigned URL của MediaNotification được mô tả trong phần TV4 bên dưới.
-
-Kết quả local sau khi tích hợp `develop`, tại commit `1cddae3`, bằng `dotnet test EnglishCenter.sln --nologo`:
-
-| Project test | Passed | Skipped | Failed |
-|---|---:|---:|---:|
-| BuildingBlocks.Tests | 32 | 0 | 0 |
-| Academic.Tests | 54 | 0 | 0 |
-| ArchitectureTests | 53 | 0 | 0 |
-| IntegrationTests | 116 | 4 | 0 |
-| **Tổng** | **255** | **4** | **0** |
-
-Bốn test `IdentityPostgresTests` (F1–F4) bị bỏ qua vì chưa cấu hình biến môi trường trong lần chạy này. Kết quả trên là **local, cấu hình Debug mặc định**, không phải bằng chứng CI Release/container smoke hoặc triển khai production đã đạt. Không đặt `ENGLISHCENTER_TEST_POSTGRES` trỏ vào database nghiệp vụ; dùng server kiểm thử riêng vì test tạo/xóa database tạm.
+GitHub Actions có bước **Identity và Media trên PostgreSQL thật** riêng bên cạnh test thường và smoke Compose. Không đặt `ENGLISHCENTER_TEST_POSTGRES` trỏ vào database nghiệp vụ; dùng server kiểm thử riêng vì test tạo/xóa database tạm.
 
 ## Đóng góp
 
@@ -360,9 +367,7 @@ main                         Bản ổn định
 1. Tạo nhánh từ `develop` đã cập nhật; thống nhất contract trước khi thay đổi giao tiếp liên module.
 2. Triển khai trong phạm vi được giao, bổ sung kiểm thử phù hợp và chạy toàn bộ test.
 3. Mở Pull Request vào `develop`, mô tả thay đổi, cách kiểm tra và giới hạn còn lại bằng tiếng Việt.
-4. Nhờ thành viên khác review trước khi merge. Cuối sprint tích hợp từ `develop` vào `main`.
-
-Identity, US-07, test TV3 tuần 1–2 và cấu hình CI/CD đã có trên `develop`; phần TV1 tuần 3 được bàn giao qua PR #8. Tạo nhánh từ `develop` đã cập nhật để dùng đúng contract sau khi PR được merge. Ghi riêng kết quả local, CI và kiểm chứng PostgreSQL/container trong PR. Test TV3 xác minh recorder hiện có, không đánh dấu US-12/US-23 (ghi danh/hóa đơn thực tế) đã hoàn thành.
+4. Nhờ thành viên khác review và kiểm tra CI trước khi merge. Mọi thay đổi vào `main`, kể cả sửa nhanh hoặc cập nhật README, đi qua **Pull Request**, không push trực tiếp.
 
 ## Nhóm phát triển
 
@@ -377,12 +382,12 @@ Identity, US-07, test TV3 tuần 1–2 và cấu hình CI/CD đã có trên `dev
 
 Mã nguồn được quản lý tại repository này. Tài liệu báo cáo và phân công chi tiết lưu riêng trên Google Drive của nhóm.
 
-## Bổ sung TV4 tuần 3 — lưu file MediaNotification
+## Lưu tệp qua MediaNotification
 
-Lát cắt hiện tại bổ sung ba API Bearer owner-only: `POST /api/media-notification/files/presign`, `POST /api/media-notification/files/{fileId}/confirm`, `GET /api/media-notification/files/{fileId}/download`. Không bao gồm thông báo tuần 4 hay nghiệp vụ nộp bài Academic.
+Luồng tệp cá nhân dùng Bearer và kiểm tra chủ sở hữu: `POST /api/media-notification/files/presign`, `POST /api/media-notification/files/{fileId}/confirm`, `GET /api/media-notification/files/{fileId}/download`. Tài liệu lớp, đề thi và bài nộp có kiểm tra quyền riêng; xem [hợp đồng bài tập, chấm điểm và luyện tập](docs/api/tv2-bai-tap-cham-diem-luyen-tap.md).
 
 Compose gốc bật migration Identity, Academic **và MediaNotification**, mặc định kết nối R2 theo `.env.example`; bucket private và CORS phải cấu hình trên Cloudflare. MinIO chỉ còn trong `compose.minio.yaml` cho local/test: init client build từ commit upstream được pin, tạo bucket private và policy theo prefix; API không dùng root MinIO. Không tự nhận upload R2 đã chạy đạt chỉ vì Compose config hợp lệ hoặc container healthy.
 
-Xem [hợp đồng lưu file, cấu hình bucket và luồng upload thật](docs/api/media-storage.md) để có ma trận extension/MIME, giới hạn 20 MiB, expiry 5 phút, ProblemDetails, concurrency/anti-replay và lệnh kiểm chứng PowerShell. Kiểm tra định dạng **không phải quét malware**; URL đã ký là bearer capability có thể bị chia sẻ. Các số liệu test cũ ở trên vẫn là lịch sử, không phải kết quả kiểm chứng của phần bổ sung này.
+Kiểm tra định dạng **không phải quét malware**. Ai có URL đã ký có thể dùng URL đó trong thời hạn hiệu lực; không đưa URL vào log hoặc tài liệu công khai.
 
 **Chưa đủ điều kiện mở public:** giới hạn 20 MiB được kiểm tra khi xác nhận, không phải hạn mức ingress cho PUT staging. Trước khi public cần giới hạn upload ở tầng storage/proxy, quota và số ticket theo người dùng, giới hạn số confirm đồng thời, cùng lifecycle chỉ cho `staging/`. Chưa có background garbage collector; không đặt expiry cho toàn bộ `files/` đang được metadata tham chiếu.
