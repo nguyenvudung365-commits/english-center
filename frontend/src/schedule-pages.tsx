@@ -15,6 +15,12 @@ import { ErrorMessage, PageHeading } from "./ui";
 import "./schedule-batch.css";
 
 const types: Record<string, string> = { Regular: "Buổi học", MockTest: "Thi thử", FinalTest: "Thi cuối khóa" };
+const scheduleViews = [
+    { id: "calendar", label: "Lịch học" },
+    { id: "create", label: "Tạo lịch học" },
+    { id: "batch", label: "Thêm nhiều buổi từ lịch" },
+] as const;
+type ScheduleView = typeof scheduleViews[number]["id"];
 const skills: Record<string, string> = { Listening: "Nghe", Reading: "Đọc", Writing: "Viết", Speaking: "Nói" };
 const dayLabel = (day: string) => new Intl.DateTimeFormat("vi-VN", {
     weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
@@ -81,7 +87,9 @@ export function Schedule() {
         }
         return centerDate(new Date().toISOString());
     });
-    const [showCreate, setShowCreate] = useState(manager && parameters.get("create") === "1");
+    const [view, setView] = useState<ScheduleView>(() => manager && parameters.get("create") === "1" ? "create" : "calendar");
+    const showCreate = manager && view === "create";
+    const selecting = manager && view === "batch";
     const [createMounted, setCreateMounted] = useState(showCreate);
     const range = calendarRange(anchor, mode);
     const classes = useRead(allClasses);
@@ -104,25 +112,31 @@ export function Schedule() {
     };
     const classTypes = new Map(classes.data?.map((item) => [item.id, item.classType]));
     const classKnown = classTypes.has(classId);
-    const [selecting, setSelecting] = useState(false);
     const [selected, setSelected] = useState<string[]>([]);
     const [batchNotice, setBatchNotice] = useState("");
+    const changeView = (next: ScheduleView) => {
+        if (next === view) return;
+        if (next === "create") setCreateMounted(true);
+        if (selecting) {
+            setSelected([]);
+            setBatchNotice("");
+        }
+        if (next !== "create" && parameters.has("create")) {
+            const updated = new URLSearchParams(parameters);
+            updated.delete("create");
+            setParameters(updated, { replace: true });
+        }
+        setView(next);
+    };
     const toggleDate = (day: string) => {
         try { setSelected(toggleBatchDate(selected, day)); setNavigationError(null); } catch (failure) { setNavigationError(failure); }
     };
     return <>
         <PageHeading title="Lịch học" subtitle="Lịch học và lịch dạy theo quyền truy cập. Tất cả ngày giờ hiển thị theo giờ Việt Nam (UTC+7)." />
-        <div className="academic-actions">
-            {manager && <button className="primary" aria-expanded={showCreate} aria-controls="session-create" onClick={() => {
-                setCreateMounted(true);
-                setShowCreate((previous) => !previous);
-            }}>{showCreate ? "Đóng biểu mẫu" : "Tạo buổi học"}</button>}
-            {manager && <button className="secondary" aria-pressed={selecting} aria-controls="session-batch" onClick={() => {
-                setSelecting((previous) => !previous);
-                setSelected([]);
-                setBatchNotice("");
-            }}>{selecting ? "Thoát chế độ chọn nhiều ngày" : "Thêm nhiều buổi từ lịch"}</button>}
-        </div>
+        {manager && <div className="academic-actions" role="group" aria-label="Thao tác lịch học">
+            {scheduleViews.map(({ id, label }) => <button key={id} type="button" className={view === id ? "primary" : "secondary"}
+                aria-pressed={view === id} onClick={() => changeView(id)}>{label}</button>)}
+        </div>}
         {batchNotice && <p className="notice" role="status">{batchNotice}</p>}
         {manager && selecting && <RecurringDates today={today} onAdd={(from, to, weekdays) => setSelected(recurringBatchDates(selected, from, to, weekdays))} />}
         {manager && selecting && <SessionBatch classes={classes.data} initialClassId={classId} dates={selected} clearDates={() => setSelected([])}
@@ -133,7 +147,7 @@ export function Schedule() {
             <ClassLoadState result={classes} />
             {createMounted && <SessionCreate classes={classes.data} initialClassId={classId} reload={() => { sessions.retry(); classes.retry(); }} />}
         </section>}
-        <section className="panel schedule-panel" aria-labelledby="schedule-heading">
+        <section hidden={showCreate} className="panel schedule-panel" aria-labelledby="schedule-heading">
             <div className="schedule-toolbar">
                 <div>
                     <span className="eyebrow">GIỜ VIỆT NAM · UTC+7</span>
@@ -147,7 +161,7 @@ export function Schedule() {
             <div className="schedule-toolbar">
                 <div className="academic-actions" role="group" aria-label="Điều hướng lịch">
                     <button className="secondary" onClick={() => move(-1)} aria-label={mode === "week" ? "Tuần trước" : "Tháng trước"}>Trước</button>
-                    <button className="secondary" onClick={() => changeCalendar(today, mode)}>Hôm nay</button>
+                    <button className="secondary" onClick={() => changeCalendar(today, mode)}>Hiện tại</button>
                     <button className="secondary" onClick={() => move(1)} aria-label={mode === "week" ? "Tuần sau" : "Tháng sau"}>Sau</button>
                 </div>
                 <label htmlFor="schedule-class" className="schedule-filter">Lọc theo lớp
@@ -185,7 +199,7 @@ export function Schedule() {
                 </div>
             </section>
         </section>
-        {sessions.data && <section className="panel schedule-agenda" id="schedule-agenda" aria-labelledby="agenda-heading" tabIndex={-1}>
+        {sessions.data && <section hidden={showCreate} className="panel schedule-agenda" id="schedule-agenda" aria-labelledby="agenda-heading" tabIndex={-1}>
             <h2 id="agenda-heading">Danh sách lịch theo ngày</h2>
             <p className="small muted">Giờ Việt Nam (UTC+7). Buổi qua nửa đêm xuất hiện ở cả hai ngày liên quan.</p>
             {!sessions.data.length && <p>Chưa có buổi học trong khoảng này.</p>}

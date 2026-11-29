@@ -114,11 +114,21 @@ export async function uploadAvatar(
         !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ticket.fileId))
         throw new ApiError(0, "Vé tải ảnh không hợp lệ.");
     onProgress("Đang tải ảnh…");
-    const uploaded = await fetch(url, {
-        method: "PUT", headers, body: file,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
-        credentials: "omit", redirect: "error", cache: "no-store",
-    });
+    let uploaded: Response;
+    try {
+        uploaded = await fetch(url, {
+            method: "PUT", headers, body: file,
+            signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
+            credentials: "omit", redirect: "error", cache: "no-store",
+        });
+    } catch (error) {
+        check();
+        if (error instanceof DOMException && error.name === "TimeoutError")
+            throw new ApiError(0, "Tải ảnh quá thời gian chờ. Hồ sơ chưa được lưu. Vui lòng thử lại.");
+        if (error instanceof TypeError)
+            throw new ApiError(0, "Không kết nối được kho lưu trữ ảnh. Hồ sơ chưa được lưu. Vui lòng thử lại hoặc báo quản trị viên.");
+        throw error;
+    }
     check();
     if (!uploaded.ok) throw new ApiError(uploaded.status, "Không tải được ảnh. Hồ sơ chưa được lưu.");
     onProgress("Đang xác nhận ảnh…");

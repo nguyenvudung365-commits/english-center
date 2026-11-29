@@ -121,7 +121,7 @@ export function VietnamMobileField({ prefix, error, value, change, autoComplete 
     </label>;
 }
 
-export function ProfilePanel() {
+export function ProfilePanel({ onProfileChange }: { onProfileChange: (profile: Profile) => void }) {
     const [profile, setProfile] = useState<Profile | null>(null);
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
@@ -152,12 +152,15 @@ export function ProfilePanel() {
         const controller = new AbortController();
         setLoading(true); setLoadError(null);
         getProfile(controller.signal).then((value) => {
-            if (!controller.signal.aborted) apply(value);
+            if (!controller.signal.aborted) {
+                apply(value);
+                onProfileChange(value);
+            }
         }).catch((reason: unknown) => {
             if (!controller.signal.aborted) setLoadError(reason);
         }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
         return () => controller.abort();
-    }, [attempt]);
+    }, [attempt, onProfileChange]);
 
     useEffect(() => () => operation.current?.abort(), []);
     useEffect(() => {
@@ -181,7 +184,11 @@ export function ProfilePanel() {
                 fullName: name.trim(), email: email.trim(), phone: mobile,
                 avatarFileId: uploadedId, expectedRevision: profile.revision,
             }, controller.signal);
-            if (!controller.signal.aborted) { apply(saved); setNotice("Đã lưu hồ sơ cá nhân."); }
+            if (!controller.signal.aborted) {
+                apply(saved);
+                onProfileChange(saved);
+                setNotice("Đã lưu hồ sơ cá nhân.");
+            }
         } catch (reason) {
             if (!controller.signal.aborted) setError(reason);
         } finally {
@@ -200,6 +207,7 @@ export function ProfilePanel() {
                 if (current.avatarFileId !== profile?.avatarFileId)
                     throw new ApiError(409, "Ảnh đại diện đã thay đổi ở phiên khác. Tải lại hồ sơ mới nhất.");
                 setProfile((previous) => previous ? { ...previous, avatarUrl: current.avatarUrl, avatarUrlExpiresAt: current.avatarUrlExpiresAt } : previous);
+                onProfileChange(current);
                 setImageFailed(false);
             }
         } catch (reason) { if (!controller.signal.aborted) setError(reason); }

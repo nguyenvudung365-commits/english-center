@@ -1,4 +1,5 @@
 import React, {
+    useCallback,
     useEffect,
     useRef,
     useState,
@@ -27,6 +28,8 @@ import {
     ChevronRight,
     CircleHelp,
     ClipboardList,
+    Eye,
+    EyeOff,
     GraduationCap,
     LayoutDashboard,
     LockKeyhole,
@@ -65,6 +68,7 @@ import { ErrorMessage, PageHeading, Unavailable } from "./ui";
 import { Assignments, AssignmentDetails, Enrollments } from "./assignment-pages";
 import { PracticeDetails, PracticePage } from "./practice-pages";
 import { AccountCreate, ProfilePanel, TeacherAdministration } from "./identity-pages";
+import { getProfile, type Profile } from "./identity";
 import { StaffAdministration, StudentAdministration } from "./student-administration";
 import { ClassMaterials } from "./materials-pages";
 import { Schedule, SessionDetails } from "./schedule-pages";
@@ -87,6 +91,7 @@ const labels = {
 function Login({ notice }: { notice: string }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>();
     return (
@@ -171,17 +176,27 @@ function Login({ notice }: { notice: string }) {
                                 placeholder="ban@example.com"
                             />
                         </label>
-                        <label>
-                            Mật khẩu
-                            <input
-                                type="password"
-                                autoComplete="current-password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                maxLength={128}
-                            />
-                        </label>
+                        <div className="login-password-field">
+                            <label htmlFor="login-password">Mật khẩu</label>
+                            <div className="login-password-input">
+                                <input
+                                    id="login-password"
+                                    type={showPassword ? "text" : "password"}
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                    maxLength={128}
+                                />
+                                <button
+                                    type="button"
+                                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                                    onClick={() => setShowPassword((previous) => !previous)}
+                                >
+                                    {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+                                </button>
+                            </div>
+                        </div>
                         <ErrorMessage error={error} />
                         <button className="primary" disabled={busy}>
                             {busy
@@ -293,7 +308,10 @@ function Overview() {
         </>
     );
 }
-function Account({ onNotice }: { onNotice: (message: string) => void }) {
+function Account({ onNotice, onProfileChange }: {
+    onNotice: (message: string) => void;
+    onProfileChange: (profile: Profile) => void;
+}) {
     const operation = useRef<AbortController | null>(null);
     useEffect(() => () => operation.current?.abort(), []);
     const [current, setCurrent] = useState("");
@@ -308,7 +326,7 @@ function Account({ onNotice }: { onNotice: (message: string) => void }) {
                 subtitle="Bảo vệ không gian học tập của bạn."
             />
             <div className="account-grid">
-                <ProfilePanel />
+                <ProfilePanel onProfileChange={onProfileChange} />
                 <section className="panel">
                     <h2>Đổi mật khẩu</h2>
                     <p className="muted">
@@ -483,6 +501,15 @@ function WorkspaceLinks({ links }: { links: ReturnType<typeof navigation> }) {
         <Collapse className="workspace-groups" ghost size="small" activeKey={expanded} onChange={setExpanded} items={groups} />
     </ConfigProvider>;
 }
+function SidebarAvatar({ url }: { url: string | null }) {
+    const [failed, setFailed] = useState(false);
+    return <span className="avatar" aria-hidden="true">
+        {url && !failed
+            ? <img src={url} alt="" width={38} height={38} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+            : <UserRound size={20} />}
+    </span>;
+}
+
 function App() {
     const session = useSyncExternalStore(subscribe, getSession);
     const generation = useSyncExternalStore(subscribe, getSessionGeneration);
@@ -505,6 +532,23 @@ function App() {
     const [leaving, setLeaving] = useState(false);
     const location = useLocation();
     const authenticated = user !== null;
+    const [sidebarAvatar, setSidebarAvatar] = useState<{ generation: number; url: string | null } | null>(null);
+    const avatarUrl = sidebarAvatar?.generation === generation ? sidebarAvatar.url : null;
+    const syncSidebarAvatar = useCallback((profile: Profile) => {
+        if (generation === getSessionGeneration())
+            setSidebarAvatar({ generation, url: profile.avatarFileId ? profile.avatarUrl : null });
+    }, [generation]);
+    useEffect(() => {
+        if (!authenticated) return;
+        const controller = new AbortController();
+        void getProfile(controller.signal).then((profile) => {
+            if (controller.signal.aborted || generation !== getSessionGeneration()) return;
+            // A profile save may complete before the initial sidebar request.
+            setSidebarAvatar((previous) => previous?.generation === generation
+                ? previous : { generation, url: profile.avatarFileId ? profile.avatarUrl : null });
+        }, () => undefined);
+        return () => controller.abort();
+    }, [authenticated, generation]);
     const unread = useSyncExternalStore(subscribeUnread, getUnread);
     useEffect(() => setUnread(null), [generation]);
     useEffect(() => {
@@ -695,9 +739,7 @@ function App() {
                     <WorkspaceLinks key={user.role} links={links} />
                 </nav>
                 <div className="sidebar-bottom">
-                    <span className="avatar">
-                        <UserRound size={20} />
-                    </span>
+                    <SidebarAvatar key={`${generation}:${avatarUrl ?? ""}`} url={avatarUrl} />
                     <div>
                         <strong>{labels[user.role]}</strong>
                         <small>Phiên đang hoạt động</small>
@@ -768,7 +810,7 @@ function App() {
                         <Route path="/" element={<Overview />} />
                         <Route
                             path="/account"
-                            element={<Account onNotice={setNotice} />}
+                            element={<Account onNotice={setNotice} onProfileChange={syncSidebarAvatar} />}
                         />
                         <Route path="/users/new" element={<AccountCreate />} />
                         <Route path="/users/teachers" element={user.role === "Admin" ? <TeacherAdministration /> : <Navigate to="/" replace />} />

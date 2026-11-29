@@ -40,14 +40,22 @@ export function ManagerOnly({ children }: { children: ReactNode }) {
         );
     return children;
 }
-function ClassLinks() {
+function ClassLinks({ onFind }: { onFind?: () => void }) {
     const user = identity(getSession());
     const manager = user && canManageAcademic(user.role);
     return manager ? (
-        <div className="academic-actions">
-                <NavLink end className={({ isActive }) => isActive ? "primary inline" : "secondary inline"} to="/classes/new">
-                    Tạo lớp học
-                </NavLink>
+        <div className="academic-actions" role="group" aria-label="Thao tác lớp học">
+            <NavLink end className={({ isActive }) => isActive ? "primary inline" : "secondary inline"} to="/classes"
+                onClick={(event) => {
+                    if (!onFind || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                    event.preventDefault();
+                    onFind();
+                }}>
+                Tìm lớp học
+            </NavLink>
+            <NavLink end className={({ isActive }) => isActive ? "primary inline" : "secondary inline"} to="/classes/new">
+                Tạo lớp học
+            </NavLink>
         </div>
     ) : null;
 }
@@ -91,6 +99,7 @@ export function useRead<T>(load: () => Promise<T>) {
 }
 export function Classes() {
     const [search, setSearch] = useState("");
+    const searchInput = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState<ClassQuery>({ page: 1 });
     const load = useCallback(() => listClasses(query), [query]);
     const result = useRead(load);
@@ -101,7 +110,7 @@ export function Classes() {
                 title="Lớp học"
                 subtitle="Tra cứu lớp trong phạm vi tài khoản của bạn. Trạng thái được cập nhật theo ngày tại Việt Nam."
             />
-            <ClassLinks />
+            <ClassLinks onFind={() => searchInput.current?.focus()} />
             <section className="panel">
                 <h2>Danh sách lớp học</h2>
                 <form
@@ -112,7 +121,7 @@ export function Classes() {
                     }}
                 >
                     <label htmlFor="class-search">Tìm mã hoặc tên lớp
-                        <input id="class-search" type="search" maxLength={200} value={search} onChange={(event) => setSearch(event.target.value)} />
+                        <input ref={searchInput} id="class-search" type="search" maxLength={200} value={search} onChange={(event) => setSearch(event.target.value)} />
                     </label>
                     <label htmlFor="class-status">Trạng thái
                         <select id="class-status" value={query.status ?? ""} onChange={(event) => setQuery((previous) => ({ ...previous, status: (event.target.value || undefined) as ClassQuery["status"], page: 1 }))}>

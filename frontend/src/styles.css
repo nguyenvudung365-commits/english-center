@@ -242,6 +242,38 @@ form {
 .form-wrap .primary {
     width: 100%;
 }
+.login-password-field {
+    margin-bottom: 20px;
+}
+.login-password-field label {
+    margin-bottom: 0;
+}
+.login-password-input {
+    display: grid;
+    position: relative;
+}
+.login-password-input input {
+    padding-inline-end: 54px;
+}
+.login-password-input input::-ms-reveal {
+    display: none;
+}
+.login-password-input button {
+    position: absolute;
+    inset-inline-end: 4px;
+    inset-block-end: 2px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    padding: 0;
+    background: transparent;
+    color: #475569;
+}
+.login-password-input button:focus-visible {
+    outline-offset: -3px;
+}
 .login-with-support {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -370,6 +402,15 @@ form {
     border-radius: 50%;
     width: 38px;
     height: 38px;
+}
+.sidebar-bottom .avatar {
+    flex-shrink: 0;
+    overflow: hidden;
+}
+.sidebar-bottom .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 .sidebar-bottom strong {
     font-size: 0.8rem;
