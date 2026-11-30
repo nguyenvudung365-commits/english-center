@@ -1,5 +1,8 @@
 # Optional overlay: docker compose -f compose.yaml -f compose.web.yaml up -d --build
 services:
+  api:
+    environment:
+      ForwardedHeaders__TrustedProxies__0: ${LMS_TRUSTED_WEB_IP:-}
   web:
     image: english-center-web:${IMAGE_TAG:-local}
     build:

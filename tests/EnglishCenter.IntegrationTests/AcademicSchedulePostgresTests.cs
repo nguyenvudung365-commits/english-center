@@ -64,6 +64,14 @@ public sealed class AcademicSchedulePostgresTests : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task PersonalStatisticsAggregatesOwnGradesWarningsAndFeedback()
+    {
+        await using var fixture = new AttendanceApiFixture(Connection);
+        await fixture.InitializeAsync();
+        await AcademicStatisticsTests.AssertPersonalStatisticsAsync(fixture);
+    }
+
+    [PostgresFact]
     public async Task UpgradeFromLastBaseline_PreservesExistingAcademicRows_AndCreatesSessions()
     {
         await using var fixture = new AcademicScheduleFixture(Connection);

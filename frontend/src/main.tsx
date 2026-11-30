@@ -501,11 +501,29 @@ function WorkspaceLinks({ links }: { links: ReturnType<typeof navigation> }) {
         <Collapse className="workspace-groups" ghost size="small" activeKey={expanded} onChange={setExpanded} items={groups} />
     </ConfigProvider>;
 }
-function SidebarAvatar({ url }: { url: string | null }) {
-    const [failed, setFailed] = useState(false);
+function SidebarAvatar({ url, generation }: { url: string | null; generation: number }) {
+    const [src, setSrc] = useState(url);
+    const renewal = useRef<AbortController | null>(null);
+    useEffect(() => () => renewal.current?.abort(), []);
+
+    async function refreshImage() {
+        setSrc(null);
+        if (renewal.current || generation !== getSessionGeneration()) return;
+        const request = new AbortController();
+        renewal.current = request;
+        try {
+            const profile = await getProfile(request.signal);
+            if (!request.signal.aborted && generation === getSessionGeneration() &&
+                profile.avatarFileId && profile.avatarUrl !== src) setSrc(profile.avatarUrl);
+        } catch {
+            // Leave the fallback in place if storage or the profile is unavailable.
+        }
+    }
+
     return <span className="avatar" aria-hidden="true">
-        {url && !failed
-            ? <img src={url} alt="" width={38} height={38} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+        {src
+            ? <img src={src} alt="" width={38} height={38} referrerPolicy="no-referrer"
+                onError={refreshImage} onLoad={() => { renewal.current = null; }} />
             : <UserRound size={20} />}
     </span>;
 }
@@ -739,7 +757,7 @@ function App() {
                     <WorkspaceLinks key={user.role} links={links} />
                 </nav>
                 <div className="sidebar-bottom">
-                    <SidebarAvatar key={`${generation}:${avatarUrl ?? ""}`} url={avatarUrl} />
+                    <SidebarAvatar key={`${generation}:${avatarUrl ?? ""}`} url={avatarUrl} generation={generation} />
                     <div>
                         <strong>{labels[user.role]}</strong>
                         <small>Phiên đang hoạt động</small>

@@ -1,5 +1,6 @@
 ﻿using EnglishCenter.BuildingBlocks.EventBus;
 using EnglishCenter.Modules.Academic.Contracts.IntegrationEvents;
+using EnglishCenter.Modules.Academic.Contracts.Statistics;
 using EnglishCenter.Modules.Enrollment.Contracts.IntegrationEvents;
 using EnglishCenter.Modules.Finance.Contracts.IntegrationEvents;
 using EnglishCenter.Modules.MediaNotification.Application.Faqs;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<MediaAccess>();
         services.AddScoped<NotificationService>();
         services.AddScoped<FeedbackService>();
+        services.AddScoped<IPersonalStatsContributor, FeedbackStatistics>();
         services.AddScoped<FaqService>();
         services.AddScoped<ClassFeedService>();
         services.AddIntegrationEventHandler<StudentEnrolledIntegrationEvent, NotificationHandlers>();

@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<EnglishCenter.Modules.Academic.Application.Sessions.ISessionBatchStore, SessionStore>();
         services.AddScoped<EnglishCenter.Modules.Academic.Application.Attendance.IAttendanceStore, AttendanceStore>();
         services.AddScoped<EnglishCenter.Modules.Academic.Application.Statistics.IStatisticsStore, StatisticsStore>();
+        services.AddScoped<EnglishCenter.Modules.Academic.Application.Statistics.IAssessmentStatisticsStore, AssessmentStatisticsStore>();
         services.AddScoped<EnglishCenter.Modules.Academic.Application.Assignments.IAssignmentStore, AssignmentStore>();
         services.AddScoped<EnglishCenter.Modules.Academic.Application.Assignments.IMaterialStore, MaterialStore>();
         var maxFiles = configuration.GetValue<int?>("Academic:Submissions:MaxFiles") ?? 5;

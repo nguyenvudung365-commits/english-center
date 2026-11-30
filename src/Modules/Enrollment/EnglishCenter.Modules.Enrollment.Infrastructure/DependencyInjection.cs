@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddSingleton<IEnrollmentModuleInfo, EnrollmentModuleInfo>();
         services.AddScoped<IEnrollmentStore, EnrollmentStore>();
         services.AddScoped<IMonitoringStore, MonitoringStore>();
+        services.AddScoped<IWarningStatisticsStore, MonitoringStore>();
         services.AddScoped<IPlacementTestStore, PlacementTestStore>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<EnrollmentStartup>();

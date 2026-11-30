@@ -215,6 +215,16 @@ docker compose --env-file .env -f compose.yaml -f compose.web.yaml ps
 - Database nằm trong volume `postgres-data`, file nằm ở bucket R2. Giữ nguyên project name khi cập nhật. Với VPS đã dùng `compose.vps.yaml`, project `english-center` và volume `english-center_postgres-data`, **không đổi lệnh triển khai hoặc tên project tùy tiện**. Bản sửa repo không tự cập nhật VPS, không chuyển file MinIO cũ sang R2.
 - Dừng bằng `docker compose --env-file .env -f compose.yaml -f compose.web.yaml down`; không thêm `--volumes` nếu cần giữ dữ liệu. Giữ nguyên mật khẩu database/JWT qua các lần deploy, sao lưu database trước khi thay cấu hình đang chạy.
 
+#### Giới hạn đăng nhập sau proxy
+
+Giới hạn vẫn là 20 yêu cầu xác thực/phút/IP. Mặc định API dùng IP kết nối trực tiếp. Chỉ bật IP chuyển tiếp khi đã xác minh từng chặng:
+
+1. Caddy phải chuyển IP khách đã xác minh; nếu đứng sau Cloudflare, chỉ tin header IP khách từ các dải IP Cloudflare chính thức. Không chuyển tiếp nguyên header do trình duyệt gửi.
+2. Giữ cổng web ở loopback. Xác minh địa chỉ ngang hàng mà Nginx thực sự thấy khi Caddy kết nối, rồi mount tệp `.conf` chỉ đọc vào `/etc/nginx/trusted-ingress/` của web. Nội dung dùng `set_real_ip_from <IP-ngang-hang-cua-Caddy>;`, không dùng cả subnet. Nginx sẽ ghi đè `X-Forwarded-For` khi gửi sang API.
+3. Cố định IP nội bộ của container web trong cấu hình VPS. Đặt `LMS_TRUSTED_WEB_IP` nếu dùng `compose.web.yaml`, hoặc đặt `ForwardedHeaders__TrustedProxies__0` trực tiếp trên service `api` nếu dùng Compose riêng. Giá trị là IP web mà API thực sự thấy, không phải IP công cộng. API chỉ đọc một chặng từ IP đã khai báo; không dùng `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`.
+
+Kiểm riêng hai IP khách trong môi trường cô lập trước khi áp dụng lên VPS. Nếu không xác minh được chuỗi proxy, để cấu hình tin cậy trống; không tắt giới hạn đăng nhập.
+
 #### MinIO chỉ dành cho local/test
 
 Nếu chưa có R2, sao chép `.env.minio.example` thành `.env.minio` (chỉ khi file chưa tồn tại), điền secret mới dành riêng cho local, rồi chạy **file độc lập thay cho `compose.yaml`**, với project khác để không đụng database triển khai:
