@@ -4,6 +4,7 @@ using EnglishCenter.Modules.Academic.Application.Assignments;
 using EnglishCenter.Modules.Academic.Application.Classes;
 using EnglishCenter.Modules.Academic.Application.IntegrationEventHandlers;
 using EnglishCenter.Modules.Academic.Application.Practice;
+using EnglishCenter.Modules.Academic.Contracts.Statistics;
 using EnglishCenter.Modules.Identity.Contracts.IntegrationEvents;
 using Microsoft.Extensions.DependencyInjection;
 using EnglishCenter.Modules.Enrollment.Contracts.IntegrationEvents;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<Sessions.SessionBatchService>();
         services.AddScoped<Attendance.AttendanceService>();
         services.AddScoped<Statistics.StatisticsService>();
+        services.AddScoped<IPersonalStatsContributor, Statistics.AssessmentStatistics>();
         services.AddScoped<EnglishCenter.Modules.Academic.Contracts.ISessionDirectory, Sessions.SessionDirectory>();
         services.AddScoped<EnglishCenter.Modules.Academic.Contracts.IClassDirectory, ClassDirectory>();
         services.AddScoped<CourseworkAccess>();

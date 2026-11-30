@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text.Json;
 using EnglishCenter.BuildingBlocks.EventBus;
 using EnglishCenter.BuildingBlocks.Security;
 using EnglishCenter.Modules.Identity.Application.Authentication;
@@ -462,6 +463,38 @@ public sealed class IdentityAuthTests : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<TokenResponse>())!;
     }
 
+    [Theory]
+    [InlineData("192.0.2.10", 401)]
+    [InlineData("192.0.2.20", 429)]
+    public async Task WrongPasswords_UseSeparateClientQuotasOnlyBehindTrustedProxy(string peer, int otherClientStatus)
+    {
+        for (var i = 0; i < 20; i++)
+            Assert.Equal(401, await TryLogin("198.51.100.1"));
+        Assert.Equal(429, await TryLogin("198.51.100.1"));
+        Assert.Equal(otherClientStatus, await TryLogin("198.51.100.2"));
+
+        using var scope = _factory.Services.CreateScope();
+        Assert.Empty(await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().RefreshSessions.ToListAsync());
+
+        async Task<int> TryLogin(string client)
+        {
+            using var body = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new { email = "Student@example.test", password = "incorrect" }));
+            var result = await _factory.Server.SendAsync(context =>
+            {
+                context.Connection.RemoteIpAddress = IPAddress.Parse(peer);
+                context.Request.Method = "POST";
+                context.Request.Path = "/api/identity/auth/login";
+                context.Request.ContentType = "application/json";
+                context.Request.Body = body;
+                context.Request.ContentLength = body.Length;
+                context.Request.Headers["X-Forwarded-For"] = client;
+                context.Request.Headers["X-Session-Mode"] = "cookie";
+            });
+            Assert.False(result.Response.Headers.ContainsKey("Set-Cookie"));
+            return result.Response.StatusCode;
+        }
+    }
+
     private sealed class AuthFactory : WebApplicationFactory<Program>
     {
         private readonly SqliteConnection _connection = new("Data Source=:memory:");
@@ -474,7 +507,8 @@ public sealed class IdentityAuthTests : IAsyncLifetime
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Jwt:SigningKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)),
-                ["Identity:InitializeDatabase"] = "false"
+                ["Identity:InitializeDatabase"] = "false",
+                ["ForwardedHeaders:TrustedProxies:0"] = "192.0.2.10"
             }));
             builder.ConfigureServices(services =>
             {

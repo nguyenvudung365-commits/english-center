@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IFileStore, FileStore>();
         services.AddScoped<INotificationStore, NotificationStore>();
         services.AddScoped<IFeedbackStore, FeedbackStore>();
+        services.AddScoped<IFeedbackStatisticsStore, FeedbackStore>();
         services.AddScoped<IFaqStore, FaqStore>();
         services.AddScoped<IClassFeedStore, ClassFeedStore>();
         services.TryAddSingleton(TimeProvider.System);

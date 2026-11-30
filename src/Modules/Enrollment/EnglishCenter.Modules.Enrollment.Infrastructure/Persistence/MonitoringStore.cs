@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EnglishCenter.Modules.Enrollment.Infrastructure.Persistence;
 
-internal sealed class MonitoringStore(EnrollmentDbContext db) : IMonitoringStore
+internal sealed class MonitoringStore(EnrollmentDbContext db) : IMonitoringStore, IWarningStatisticsStore
 {
     private static DateTime Precision(DateTime at) => new(at.Ticks / 10 * 10, DateTimeKind.Utc);
 
@@ -73,6 +73,13 @@ internal sealed class MonitoringStore(EnrollmentDbContext db) : IMonitoringStore
         await tx.CommitAsync(ct);
         return new(enrollment, warnings);
     }
+
+    public Task<int> CountWarningsAsync(Guid studentId, DateTime start, DateTime end, DateTime asOf, CancellationToken ct) =>
+        (from warning in db.Warnings
+         join enrollment in db.Enrollments on warning.EnrollmentId equals enrollment.Id
+         where enrollment.StudentId == studentId && warning.IssuedAt >= start &&
+               warning.IssuedAt < end && warning.IssuedAt <= asOf
+         select warning.Id).CountAsync(ct);
 
     public async Task<PageResult<WarningResponse>> WarningsAsync(Guid? student, Guid? enrollment, int page, int size, CancellationToken ct)
     {
