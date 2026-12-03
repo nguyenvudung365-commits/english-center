@@ -17,6 +17,7 @@ import {
     Route,
     Routes,
     useLocation,
+    useNavigate,
 } from "react-router-dom";
 import {
     ArrowRight,
@@ -89,6 +90,7 @@ const labels = {
     Student: "Học viên",
 };
 function Login({ notice }: { notice: string }) {
+    const navigate = useNavigate();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -158,6 +160,7 @@ function Login({ notice }: { notice: string }) {
                             setError(null);
                             try {
                                 await login(email.trim(), password);
+                                navigate("/", { replace: true });
                             } catch (err) {
                                 setError(err);
                             } finally {

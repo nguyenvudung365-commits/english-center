@@ -10,6 +10,7 @@ export ENGLISH_CENTER_API_IMAGE=ghcr.io/nguyenvudung365-commits/english-center-a
 export ENGLISH_CENTER_WEB_IMAGE=ghcr.io/nguyenvudung365-commits/english-center-web@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 touch "$DEPLOY_ENV" "$work/compose.vps.yaml" "$work/compose.release.yaml"
 export ENGLISH_CENTER_VPS_COMPOSE_FILES=compose.yaml:compose.web.yaml
+unset ENGLISH_CENTER_VPS_PROJECT_NAME
 
 cat >"$work/git" <<'MOCK'
 #!/usr/bin/env bash
@@ -21,12 +22,15 @@ MOCK
 cat >"$work/docker" <<'MOCK'
 #!/usr/bin/env bash
 set -eu
+project=english-center
+case $SCENARIO in preview|preview-wrong-volume) project=lms-preview ;; esac
 if [[ $1 == inspect ]]; then
   [[ ${!#} == postgres-id ]]
   case $SCENARIO in
     wrong-volume) echo 'healthy other-data' ;;
-    unhealthy-db) echo 'unhealthy english-center_postgres-data' ;;
-    *) echo 'healthy english-center_postgres-data' ;;
+    unhealthy-db) echo "unhealthy ${project}_postgres-data" ;;
+    preview-wrong-volume) echo 'healthy english-center_postgres-data' ;;
+    *) echo "healthy ${project}_postgres-data" ;;
   esac
   exit 0
 fi
@@ -40,9 +44,9 @@ if [[ "$1 $2" == 'image inspect' ]]; then
   exit 0
 fi
 [[ $COMPOSE_REMOVE_ORPHANS == false ]]
-[[ "${1} ${2} ${4} ${5}" == 'compose --env-file --project-name english-center' && $3 == "$DEPLOY_ENV" ]]
+[[ "${1} ${2} ${4} ${5}" == "compose --env-file --project-name $project" && $3 == "$DEPLOY_ENV" ]]
 shift 5
-if [[ $SCENARIO == existing-vps ]]; then
+if [[ $SCENARIO == existing-vps || $project == lms-preview ]]; then
   [[ $1 == -f && $2 == "${ENGLISH_CENTER_VPS_COMPOSE_FILES%:*}" && $3 == -f && $4 == "${ENGLISH_CENTER_VPS_COMPOSE_FILES#*:}" ]]
 else
   [[ "$1 $2 $3 $4" == '-f compose.yaml -f compose.web.yaml' ]]
@@ -109,6 +113,14 @@ up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 9
 exec -T web wget -q -O - -T 10 http://127.0.0.1:8080/api/identity/ping
 EXPECTED
 diff -u "$work/expected" "$CALLS"
+ENGLISH_CENTER_VPS_PROJECT_NAME=lms-preview ENGLISH_CENTER_VPS_COMPOSE_FILES="$work/compose.vps.yaml:$work/compose.release.yaml" run_case preview pass
+diff -u "$work/expected" "$CALLS"
+ENGLISH_CENTER_VPS_PROJECT_NAME=lms-preview ENGLISH_CENTER_VPS_COMPOSE_FILES="$work/compose.vps.yaml:$work/compose.release.yaml" run_case preview-wrong-volume fail
+grep -q 'volume lms-preview_postgres-data' "$work/output"
+head -n 3 "$work/expected" | diff -u - "$CALLS"
+ENGLISH_CENTER_VPS_PROJECT_NAME='invalid/project' run_case invalid-project fail
+grep -q 'ENGLISH_CENTER_VPS_PROJECT_NAME' "$work/output"
+[[ ! -s $CALLS ]]
 ENGLISH_CENTER_VPS_COMPOSE_FILES="$work/compose.vps.yaml:$work/compose.release.yaml" run_case existing-vps pass
 ENGLISH_CENTER_VPS_COMPOSE_FILES='' run_case missing-compose fail
 [[ ! -s $CALLS ]]

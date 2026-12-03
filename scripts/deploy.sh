@@ -9,7 +9,12 @@ if [[ ! ${ENGLISH_CENTER_API_IMAGE:-} =~ ^"$package"-api@sha256:[a-f0-9]{64}$ ||
   echo 'Thiếu cặp digest GHCR API/web đã xác minh.' >&2; exit 1
 fi
 
-compose=(docker compose --env-file "$DEPLOY_ENV" --project-name english-center)
+project="${ENGLISH_CENTER_VPS_PROJECT_NAME-english-center}"
+[[ $project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || {
+  echo 'ENGLISH_CENTER_VPS_PROJECT_NAME không phải tên project Compose hợp lệ.' >&2; exit 1
+}
+expected_volume="${project}_postgres-data"
+compose=(docker compose --env-file "$DEPLOY_ENV" --project-name "$project")
 if [[ ${ENGLISH_CENTER_VPS_COMPOSE_FILES:-} == 'compose.yaml:compose.web.yaml' ]]; then
   compose+=(-f compose.yaml -f compose.web.yaml)
 elif [[ -n ${ENGLISH_CENTER_VPS_COMPOSE_FILES:-} ]]; then
@@ -54,8 +59,8 @@ fi
 postgres="$(run_compose ps --status running --quiet postgres)" || {
   echo 'Không đọc được trạng thái PostgreSQL.' >&2; exit 1
 }
-if [[ -z $postgres || $(docker inspect --format '{{.State.Health.Status}} {{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$postgres") != 'healthy english-center_postgres-data' ]]; then
-  echo 'Không tìm thấy PostgreSQL healthy với volume english-center_postgres-data. Dừng deploy.' >&2
+if [[ -z $postgres || $(docker inspect --format '{{.State.Health.Status}} {{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$postgres") != "healthy $expected_volume" ]]; then
+  echo "Không tìm thấy PostgreSQL healthy với volume $expected_volume. Dừng deploy." >&2
   exit 1
 fi
 
@@ -75,4 +80,4 @@ if ! run_compose exec -T web wget -q -O - -T 10 http://127.0.0.1:8080/api/identi
   jq -e '.module == "Identity"' >/dev/null 2>&1; then
   echo 'Kiểm tra proxy web → API không đạt.' >&2; exit 1;
 fi
-echo "Deploy $IMAGE_TAG: API và web healthy, proxy /api hoạt động."
+echo "Deploy $IMAGE_TAG cho $project: API và web healthy, proxy /api hoạt động."
