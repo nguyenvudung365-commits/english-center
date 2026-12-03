@@ -92,6 +92,7 @@ function Login({ notice }: { notice: string }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
+    const passwordAction = showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu";
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>();
     return (
@@ -190,10 +191,11 @@ function Login({ notice }: { notice: string }) {
                                 />
                                 <button
                                     type="button"
-                                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                                    aria-label={passwordAction}
+                                    title={passwordAction}
                                     onClick={() => setShowPassword((previous) => !previous)}
                                 >
-                                    {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+                                    {showPassword ? <Eye size={20} aria-hidden="true" /> : <EyeOff size={20} aria-hidden="true" />}
                                 </button>
                             </div>
                         </div>
