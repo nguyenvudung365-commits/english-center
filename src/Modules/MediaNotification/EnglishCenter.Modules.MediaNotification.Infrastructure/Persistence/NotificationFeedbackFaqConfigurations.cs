@@ -28,6 +28,7 @@ internal sealed class FeedbackConfiguration : IEntityTypeConfiguration<StudentFe
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Title).HasMaxLength(150).IsRequired();
         builder.Property(x => x.Content).HasMaxLength(2000).IsRequired();
+        builder.Property(x => x.Reply).HasMaxLength(StudentFeedback.ReplyMaxLength);
         builder.Property(x => x.Status).HasMaxLength(16).IsRequired();
         builder.Property(x => x.Revision).IsConcurrencyToken();
         builder.HasIndex(x => new { x.StudentId, x.CreatedAt });

@@ -468,6 +468,51 @@ public sealed class Tv4NotificationFeedbackTests : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, seen.GetProperty("handledBy").ValueKind);
     }
 
+    [Theory]
+    [InlineData("staff", "admin")]
+    [InlineData("admin", "staff")]
+    public async Task FeedbackReply_IsPrivateAndNotifiesOnceWithoutChangingStatus(string manager, string otherManager)
+    {
+        var created = await CreateFeedback();
+        var id = created.GetProperty("id").GetGuid();
+        var revision = created.GetProperty("revision").GetGuid();
+        var url = $"{Api}/feedback/{id}";
+        async Task<HttpResponseMessage> Reply(Guid expected, string text) =>
+            await Send(HttpMethod.Post, $"{url}/reply", new { content = text, expectedRevision = expected });
+
+        foreach (var role in new[] { "student", "teacher" })
+        {
+            await As(role);
+            using var denied = await Reply(revision, "Not allowed");
+            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        }
+        await As(manager);
+        foreach (var invalidContent in new[] { "   ", new string('x', 2001) })
+        {
+            using var invalid = await Reply(revision, invalidContent);
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        }
+        using var stale = await Reply(Guid.NewGuid(), "Stale");
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var reply = await Json(Expect200(await Reply(revision, "  We have updated the class materials.  ")));
+        Assert.Equal("New", reply.GetProperty("status").GetString());
+        Assert.Equal("We have updated the class materials.", reply.GetProperty("reply").GetString());
+
+        await As(otherManager);
+        using var duplicate = await Reply(reply.GetProperty("revision").GetGuid(), "Second reply");
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        await As("classmate");
+        await Expect(HttpStatusCode.NotFound, HttpMethod.Get, url);
+        Assert.Equal(0, (await Get($"{Api}/notifications")).GetProperty("total").GetInt32());
+        await As("student");
+        var own = await Get(url);
+        Assert.Equal(reply.GetProperty("reply").GetString(), own.GetProperty("reply").GetString());
+        Assert.NotEqual(JsonValueKind.Null, own.GetProperty("repliedAtUtc").ValueKind);
+        var notice = Assert.Single((await Get($"{Api}/notifications")).GetProperty("items").EnumerateArray());
+        Assert.Equal("FeedbackReplied", notice.GetProperty("kind").GetString());
+        Assert.Equal(id, notice.GetProperty("targetId").GetGuid());
+    }
+
     [Fact]
     public async Task Feedback_ConcurrentStatusChange_OnlyOneWins()
     {
