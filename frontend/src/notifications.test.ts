@@ -20,6 +20,8 @@ describe("Thông báo", () => {
         expect(notificationLink("Session", "../admin")).toBeNull();
         expect(notificationLink("Invoice", id)).toBe("/invoices");
         expect(notificationLink("Warning", id)).toBe("/warnings");
+        expect(notificationLink("Feedback", id)).toBe(`/feedback?id=${id}`);
+        expect(notificationLink("Feedback", "../admin")).toBeNull();
     });
     it("không tạo liên kết cho loại lạ hoặc ID không hợp lệ", () => {
         expect(notificationLink("Unknown", id)).toBeNull();

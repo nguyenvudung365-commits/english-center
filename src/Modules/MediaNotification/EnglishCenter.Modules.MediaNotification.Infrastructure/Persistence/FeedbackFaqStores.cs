@@ -3,6 +3,7 @@ using EnglishCenter.Modules.MediaNotification.Application.Faqs;
 using EnglishCenter.Modules.MediaNotification.Application.Feedback;
 using EnglishCenter.Modules.MediaNotification.Domain.Faqs;
 using EnglishCenter.Modules.MediaNotification.Domain.Feedback;
+using EnglishCenter.Modules.MediaNotification.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnglishCenter.Modules.MediaNotification.Infrastructure.Persistence;
@@ -21,10 +22,11 @@ internal sealed class FeedbackStore(MediaNotificationDbContext db) : IFeedbackSt
     public Task<int> CountSinceAsync(Guid student, DateTime since, CancellationToken ct) =>
         db.Feedbacks.CountAsync(x => x.StudentId == student && x.CreatedAt > since, ct);
 
-    public async Task<bool> TrySaveAsync(CancellationToken ct)
+    public async Task<bool> TrySaveAsync(CancellationToken ct, Notification? notification = null)
     {
         try
         {
+            if (notification is not null) db.Notifications.Add(notification);
             await db.SaveChangesAsync(ct);
             return true;
         }

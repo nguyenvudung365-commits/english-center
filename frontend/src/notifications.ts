@@ -23,13 +23,14 @@ export function notificationLink(targetType: string, targetId: string): string |
     if (targetType === "Invoice") return "/invoices";
     if (targetType === "Warning") return "/warnings";
     if (!isAcademicId(targetId)) return null;
+    if (targetType === "Feedback") return `/feedback?id=${targetId}`;
     if (targetType === "Class") return `/classes/${targetId}`;
     if (targetType === "Assignment") return `/assignments/${targetId}`;
     if (targetType === "Session") return `/schedule/${targetId}`;
     return null;
 }
 export const notificationLinkLabel = (targetType: string) =>
-    ({ Class: "Mở lớp học", Assignment: "Mở bài tập", Session: "Xem buổi học", Invoice: "Xem hóa đơn", Warning: "Xem cảnh báo" } as Record<string, string>)[targetType] ?? "";
+    ({ Class: "Mở lớp học", Assignment: "Mở bài tập", Session: "Xem buổi học", Invoice: "Xem hóa đơn", Warning: "Xem cảnh báo", Feedback: "Xem phản hồi" } as Record<string, string>)[targetType] ?? "";
 
 // Huy hiệu chuông: "99+" khi lớn; aria-label luôn nói số thật.
 export const unreadBadge = (count: number | null) => (count && count > 0 ? (count > 99 ? "99+" : String(count)) : null);

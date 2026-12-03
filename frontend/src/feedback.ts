@@ -5,6 +5,7 @@ export type FeedbackStatus = "New" | "InProgress" | "Resolved";
 export type Feedback = {
     id: string; studentId: string; title: string; content: string; rating: number; status: FeedbackStatus;
     createdAtUtc: string; handledBy: string | null; handledAtUtc: string | null; revision: string;
+    reply: string | null; repliedAtUtc: string | null;
 };
 export type FeedbackDraft = { title: string; content: string; rating: string };
 export type Faq = { id: string; question: string; answer: string; isPublished: boolean; createdAtUtc: string; updatedAtUtc: string };
@@ -53,12 +54,17 @@ export function listFeedback(query: FeedbackQuery = {}) {
     if (query.search?.trim()) parameters.set("search", query.search.trim());
     return api<Page<Feedback>>(`/media-notification/feedback?${parameters}`);
 }
+export const getFeedback = (id: string) => api<Feedback>(`/media-notification/feedback/${encodeURIComponent(id)}`);
 export const createFeedback = (draft: FeedbackDraft) => api<Feedback>("/media-notification/feedback", {
     method: "POST", body: JSON.stringify({ title: draft.title.trim(), content: draft.content.trim(), rating: Number(draft.rating) }),
 });
 export const updateFeedbackStatus = (item: Feedback, status: FeedbackStatus) =>
     api<Feedback>(`/media-notification/feedback/${encodeURIComponent(item.id)}/status`, {
         method: "PATCH", body: JSON.stringify({ status, expectedRevision: item.revision }),
+    });
+export const replyToFeedback = (item: Feedback, content: string) =>
+    api<Feedback>(`/media-notification/feedback/${encodeURIComponent(item.id)}/reply`, {
+        method: "POST", body: JSON.stringify({ content: content.trim(), expectedRevision: item.revision }),
     });
 
 export function listFaqs(query: { search?: string; published?: boolean; page?: number; pageSize?: number } = {}, admin = false) {

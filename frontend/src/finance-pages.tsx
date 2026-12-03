@@ -40,7 +40,7 @@ function InvoiceWorkspace({ role, studentId }: { role: import("./api").Role; stu
     const conflict = action.error instanceof ApiError && action.error.status === 409;
     return (
         <>
-            <PageHeading title={manager ? "Hóa đơn & học phí" : "Học phí của tôi"} subtitle={manager ? "Tra cứu hóa đơn và xác nhận học viên đã thanh toán." : "Hóa đơn học phí của riêng bạn. Thanh toán được giáo vụ xác nhận."} />
+            <PageHeading title={manager ? "Hóa đơn & học phí" : "Học phí của tôi"} subtitle={manager ? "Tra cứu hóa đơn và xác nhận học viên đã thanh toán." : "Thanh toán trước hoặc trong ngày đến hạn. Nếu đã quá hạn, liên hệ Giáo vụ để được hướng dẫn."} />
             <section className="panel">
                 {manager && <form className="academic-filters" noValidate onSubmit={(event) => {
                     event.preventDefault();
@@ -77,16 +77,17 @@ function InvoiceWorkspace({ role, studentId }: { role: import("./api").Role; stu
                                     <td><Link className="accent" to={`/classes/${item.classId}`}>Xem lớp</Link></td>
                                     <td>{formatVnd(item.amount)}</td>
                                     <td>{formatDateOnly(item.dueDate)}</td>
-                                    <td><span className="pill">{invoiceStatusLabel(item.status)}</span></td>
+                                    <td><span className="pill">{invoiceStatusLabel(item.status, item.isOverdue)}</span></td>
                                     <td>{formatVnDateTime(item.paidAtUtc)}</td>
                                     {manager && <td>{canPayInvoice(role, item)
                                         ? confirming === item.id
                                             ? <div className="academic-actions">
+                                                {item.isOverdue && <p className="small">Hóa đơn đã quá hạn. Chỉ xác nhận nếu trung tâm đã thực nhận học phí.</p>}
                                                 <button type="button" className="primary" disabled={action.busy} onClick={() => void action.run(() => payInvoice(item.id), (updated) => {
                                                     setPatched((previous) => ({ ...previous, [updated.id]: updated }));
                                                     setConfirming("");
                                                     setNotice(`Đã xác nhận thanh toán hóa đơn ${updated.invoiceNo}.`);
-                                                })}>{action.busy ? "Đang xác nhận…" : "Xác nhận đã thu"}</button>
+                                                })}>{action.busy ? "Đang xác nhận…" : item.isOverdue ? "Xác nhận đã thu muộn" : "Xác nhận đã thu"}</button>
                                                 <button type="button" className="secondary" disabled={action.busy} onClick={() => setConfirming("")}>Hủy</button>
                                             </div>
                                             : <button type="button" className="secondary" disabled={action.busy} onClick={() => { setNotice(""); setConfirming(item.id); }}>Xác nhận thanh toán</button>

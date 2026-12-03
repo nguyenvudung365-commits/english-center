@@ -9,13 +9,13 @@ internal sealed class InvoiceStore(FinanceDbContext db) : IInvoiceStore, IInvoic
 {
     public Task<Invoice?> FindAsync(Guid id, CancellationToken ct) => db.Invoices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
 
-    public async Task<InvoicePage> ListAsync(Guid? student, int page, int size, CancellationToken ct)
+    public async Task<InvoicePage> ListAsync(Guid? student, int page, int size, DateOnly today, CancellationToken ct)
     {
         var query = db.Invoices.AsNoTracking();
         if (student.HasValue) query = query.Where(x => x.StudentId == student);
         var total = await query.CountAsync(ct);
         var items = await query.OrderByDescending(x => x.IssuedAt).ThenBy(x => x.Id).Skip((page - 1) * size).Take(size).ToListAsync(ct);
-        return new(items.Select(InvoiceQuery.Response).ToList(), total, page, size);
+        return new(items.Select(x => InvoiceQuery.Response(x, today)).ToList(), total, page, size);
     }
 
     public async Task<Invoice> MarkPaidAsync(Guid id, Guid confirmedBy, DateTime paidAt, CancellationToken ct)
