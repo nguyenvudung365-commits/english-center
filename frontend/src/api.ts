@@ -124,7 +124,7 @@ async function response<T>(result: Response): Promise<T> {
     }
     return result.status === 204 ? (undefined as T) : result.json();
 }
-async function request(path: string, init: RequestInit, token?: string) {
+async function request(path: string, init: RequestInit, token?: string, timeoutMs = 15000) {
     try {
         return await fetch(`/api${path}`, {
             ...init,
@@ -134,8 +134,8 @@ async function request(path: string, init: RequestInit, token?: string) {
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             signal: init.signal
-                ? AbortSignal.any([init.signal, AbortSignal.timeout(15000)])
-                : AbortSignal.timeout(15000),
+                ? AbortSignal.any([init.signal, AbortSignal.timeout(timeoutMs)])
+                : AbortSignal.timeout(timeoutMs),
         });
     } catch (error) {
         if (init.signal?.aborted) throw error;
@@ -197,7 +197,8 @@ async function refresh() {
         if (refreshing === task) refreshing = null;
     }
 }
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function authenticatedRequest<T>(path: string, init: RequestInit,
+    parse: (result: Response) => Promise<T>, timeoutMs?: number): Promise<T> {
     if (!session) throw new ApiError(401, "Vui lòng đăng nhập.");
     const version = generation;
     init = { ...init, signal: init.signal ? AbortSignal.any([init.signal, sessionBoundary.signal]) : sessionBoundary.signal };
@@ -205,18 +206,29 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
         await refresh();
     checkGeneration(version);
     const token = session?.accessToken;
-    let result = await request(path, init, token);
+    let result = await request(path, init, token, timeoutMs);
     checkGeneration(version);
     if (result.status === 401 && session) {
         if (session.accessToken === token) await refresh();
         checkGeneration(version);
-        result = await request(path, init, session?.accessToken);
+        result = await request(path, init, session?.accessToken, timeoutMs);
     }
     checkGeneration(version);
     if (result.status === 401) setSession(null);
-    const value = await response<T>(result);
+    const value = await parse(result);
     checkGeneration(version);
     return value;
+}
+
+export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+    return authenticatedRequest(path, init, response<T>);
+}
+
+export function apiBlob(path: string, signal: AbortSignal) {
+    return authenticatedRequest(path, { signal }, async result => {
+        if (!result.ok) return response<{ blob: Blob; headers: Headers }>(result);
+        return { blob: await result.blob(), headers: result.headers };
+    }, 120000);
 }
 export async function login(email: string, password: string) {
     const version = generation;

@@ -1262,7 +1262,7 @@ footer {
 
 .attendance-panel { margin-bottom: 24px; min-width: 0; }
 .attendance-panel > label { display: block; max-width: 520px; }
-.academic-table-scroll { max-width: 100%; overflow-x: auto; margin: 20px 0; border: 1px solid var(--border); border-radius: 8px; }
+.academic-table-scroll { position: relative; max-width: 100%; overflow-x: auto; margin: 20px 0; border: 1px solid var(--border); border-radius: 8px; }
 .academic-table-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .academic-data-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; text-align: left; }
 .academic-data-table caption { padding: 14px 16px; text-align: left; font-weight: 500; color: var(--primary); background: #f1f5f9; }
@@ -1284,6 +1284,9 @@ footer {
 .academic-metrics dd { margin: 8px 0 0; color: var(--primary); font-size: 1.6rem; font-weight: 600; }
 .academic-metrics dd span { font-size: 1rem; font-weight: 400; }
 .academic-metrics dd.metric-comparison { font-size: 1.1rem; line-height: 1.5; }
+.admin-dashboard { margin-top: 24px; }
+.admin-dashboard .academic-metrics { margin-bottom: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.admin-dashboard .academic-metrics dd.metric-comparison { font-size: 0.875rem; font-weight: 400; }
 .replay-audit, .statistics-contributor { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); }
 .statistics-contributor h3 { font-size: 1.1rem; }
 .statistics-chart { margin: 24px 0; }

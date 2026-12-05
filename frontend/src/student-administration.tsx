@@ -9,6 +9,7 @@ import {
     canCreateAccounts, getManagedStudent, listManagedAccounts, normalizeVietnamMobile, setManagedAccountLock,
     updateManagedStudent, type ManagedAccount, type ManagedAccountDirectory,
 } from "./identity";
+import { StudentDossier } from "./student-dossier";
 import { PageHeading, Pager } from "./ui";
 
 export function StudentAdministration() {
@@ -104,6 +105,7 @@ function StudentDetails({ id, isAdmin, refreshList, close }: { id: string; isAdm
         <ReadFeedback result={result} />
         {result.data && <StudentContactForm key={result.data.revision} initial={result.data} isAdmin={isAdmin}
             refreshList={refreshList} reload={result.retry} />}
+        <StudentDossier studentId={id} />
     </section>;
 }
 

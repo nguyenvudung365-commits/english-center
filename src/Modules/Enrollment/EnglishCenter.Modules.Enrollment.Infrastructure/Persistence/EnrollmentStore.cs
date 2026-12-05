@@ -93,6 +93,12 @@ internal sealed class EnrollmentStore(EnrollmentDbContext db) : IEnrollmentStore
          where enrollment.StudentId == studentId && enrollment.Status == "Active" && snapshot.EndDate < today
          select enrollment.Id).CountAsync(ct);
 
+    public Task<int> CountActiveStudentsAsync(DateOnly today, CancellationToken ct) =>
+        (from enrollment in db.Enrollments
+         join snapshot in db.Classes on enrollment.ClassId equals snapshot.ClassId
+         where enrollment.Status == "Active" && snapshot.StartDate <= today && today <= snapshot.EndDate
+         select enrollment.StudentId).Distinct().CountAsync(ct);
+
     public async Task<Registration> EnrollAsync(EnrollRequest request, DateTime now, DateOnly today, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);

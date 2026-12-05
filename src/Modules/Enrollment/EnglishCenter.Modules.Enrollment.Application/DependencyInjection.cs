@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<EnglishCenter.Modules.Enrollment.Contracts.IEnrollmentRoster, Enrollments.EnrollmentRoster>();
         services.AddScoped<EnglishCenter.Modules.Enrollment.Contracts.IEnrollmentAccess>(sp => sp.GetRequiredService<Enrollments.EnrollmentService>());
         services.AddScoped<EnrollmentService>();
+        services.AddScoped<TransferReconciliation>();
         services.AddScoped<MonitoringService>();
         services.AddScoped<IPersonalStatsContributor, WarningStatistics>();
         services.AddScoped<PlacementTestService>();

@@ -37,4 +37,4 @@ public sealed record ClassListQuery
     public int PageSize { get; init; } = 20;
 }
 
-public sealed record ClassPageResponse(IReadOnlyList<ClassResponse> Items, int Page, int PageSize, int Total);
+public sealed record ClassPageResponse(IReadOnlyList<ClassResponse> Items, int Page, int PageSize, int Total, DateOnly AsOfDate);

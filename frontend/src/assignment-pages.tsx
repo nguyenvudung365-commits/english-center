@@ -16,6 +16,7 @@ import { formatVnDateTime, utcToVnLocal } from "./format";
 import { getManagedStudent, listManagedAccounts } from "./identity";
 import { calendarRange, getScheduledSession, listSessions } from "./schedule";
 import { ErrorMessage, FieldError, fieldProps, PageHeading, Pager } from "./ui";
+import { TransferReconciliation } from "./transfer-reconciliation";
 import { ANSWER_MAX, examAccept, submissionAccept, submitAssignment, validateSubmissionFiles, type Assignment, type Submission, type UploadStatus } from "./submissions";
 
 // All mutations have one in-flight owner and ignore completion after navigation or login changes.
@@ -603,6 +604,7 @@ function ManageEnrollments({ initialStudentId }: { initialStudentId: string }) {
     const [notice, setNotice] = useState("");
     const [transferId, setTransferId] = useState("");
     const [targetClassId, setTargetClassId] = useState("");
+    const [reconciliationId, setReconciliationId] = useState("");
     const action = useAction();
     const manager = canManageAcademic(identity(getSession())!.role);
     const validClass = manager && isAcademicId(classId);
@@ -622,7 +624,7 @@ function ManageEnrollments({ initialStudentId }: { initialStudentId: string }) {
         <section className="panel"><h2>Ghi danh học viên</h2>
             <fieldset className="session-skills" disabled={action.busy}>
                 <legend>Chọn lớp</legend>
-                 <ClassSelect id="roster-class" value={classId} onChange={id => { setClassId(id); setNotice(""); setTransferId(""); setTargetClassId(""); }} />
+                 <ClassSelect id="roster-class" value={classId} onChange={id => { setClassId(id); setNotice(""); setTransferId(""); setTargetClassId(""); setReconciliationId(""); }} />
             </fieldset>
             <form className="academic-form" onSubmit={event => {
                 event.preventDefault();
@@ -659,6 +661,7 @@ function ManageEnrollments({ initialStudentId }: { initialStudentId: string }) {
                 change={page => { setStudentId(""); setSearch(previous => ({ ...previous, page })); }} label="Phân trang học viên" />}
             <ErrorMessage error={action.error} /><p role="status">{action.busy ? "Đang xử lý…" : notice}</p>
         </section>
+        {reconciliationId && <TransferReconciliation enrollmentId={reconciliationId} />}
         {validClass && <section className="panel"><h2>Thành viên lớp đã chọn</h2>
             <ReadFeedback result={roster} />
             {roster.data?.length === 0 && <p>Chưa có thành viên.</p>}
@@ -674,20 +677,25 @@ function ManageEnrollments({ initialStudentId }: { initialStudentId: string }) {
                         roster.retry(); setNotice(item.isActive ? "Đã thu hồi quyền học tập." : "Đã cấp lại quyền học tập.");
                     });
                 }}>{item.isActive ? "Thu hồi quyền" : "Cấp lại quyền"}</button>
-                <button className="secondary" aria-expanded={transferId === item.id} disabled={action.busy} onClick={() => {
-                    setTransferId(transferId === item.id ? "" : item.id); setTargetClassId(""); setNotice("");
-                }}>Chuyển lớp</button></div>}
+                 <button className="secondary" aria-expanded={transferId === item.id} disabled={action.busy} onClick={() => {
+                     setTransferId(transferId === item.id ? "" : item.id); setTargetClassId(""); setNotice("");
+                     setReconciliationId("");
+                 }}>Chuyển lớp</button>
+                 <button className="secondary" aria-expanded={reconciliationId === item.id} disabled={action.busy} onClick={() => {
+                     setReconciliationId(reconciliationId === item.id ? "" : item.id); setTransferId(""); setTargetClassId(""); setNotice("");
+                 }}>Xem đối soát học phí</button></div>}
                 {transferId === item.id && item.status === "Active" && <form className="academic-form" onSubmit={event => {
                     event.preventDefault();
                     if (action.busy || !isAcademicId(targetClassId) || targetClassId === classId) return;
                     void action.run(signal => api<Enrollment>(`/enrollment/enrollments/${item.id}/transfer`, {
                         method: "POST", body: JSON.stringify({ targetClassId }), signal,
-                    }), () => { setTransferId(""); setTargetClassId(""); setNotice("Đã chuyển lớp. Hóa đơn lớp cũ không thay đổi."); roster.retry(); });
+                     }), saved => { setTransferId(""); setTargetClassId(""); setReconciliationId(saved.id); setNotice("Đã chuyển lớp. Hóa đơn gốc không thay đổi."); roster.retry(); });
                 }}>
                     <fieldset className="session-skills" disabled={action.busy}>
-                        <legend>Chuyển lớp cho {name}</legend>
-                        <ClassSelect id="transfer-target" value={targetClassId} onChange={setTargetClassId} destinationOf={classId} />
-                        <p id="transfer-policy">Giữ nguyên hóa đơn lớp cũ, kể cả chưa thu. Không lập hóa đơn mới, bù trừ hay hoàn tiền. Giáo vụ đối soát thủ công.</p>
+                         <legend>Chuyển lớp cho {name}</legend>
+                         <ClassSelect id="transfer-target" value={targetClassId} onChange={setTargetClassId} destinationOf={classId} />
+                         <p id="transfer-policy">Giữ nguyên hóa đơn gốc, kể cả chưa thu. Kiểm tra phần đối soát trước khi xác nhận.</p>
+                         {isAcademicId(targetClassId) && <TransferReconciliation enrollmentId={item.id} targetClassId={targetClassId} />}
                         <button className="primary" aria-describedby="transfer-policy" disabled={!targetClassId}>Xác nhận chuyển lớp</button>
                     </fieldset>
                 </form>}
