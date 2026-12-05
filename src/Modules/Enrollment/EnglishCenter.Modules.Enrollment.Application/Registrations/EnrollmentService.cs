@@ -18,6 +18,7 @@ public sealed record TransferEnrollmentRequest(Guid TargetClassId);
 public sealed record EnrollmentResponse(Guid Id, Guid StudentId, Guid ClassId, string Status, DateTime EnrolledAtUtc,
     decimal TuitionFee, int MaxAbsences, int MaxLates, int MaxSkippedAssignments, bool IsActive = true);
 public sealed record EnrollmentStatisticsResponse(int CompletedClasses);
+public sealed record EnrollmentDashboardSummary(int ActiveStudents, DateOnly AsOfDate);
 public sealed record MyEnrollmentResponse(Guid Id, Guid ClassId, string ClassCode, DateOnly StartDate, DateOnly EndDate,
     string Status, DateTime EnrolledAtUtc, decimal TuitionFee, bool IsActive);
 
@@ -34,6 +35,7 @@ public interface IEnrollmentStore
     Task<IReadOnlyList<Guid>> TransferredClassIdsAsync(Guid studentId, CancellationToken ct);
     Task<Registration> SetActiveAsync(Guid id, bool active, CancellationToken ct);
     Task<int> CountCompletedClassesAsync(Guid studentId, DateOnly today, CancellationToken ct);
+    Task<int> CountActiveStudentsAsync(DateOnly today, CancellationToken ct);
     Task<PageResult<MyEnrollmentResponse>> ListMineAsync(Guid studentId, int page, int size, CancellationToken ct);
 }
 
@@ -106,11 +108,28 @@ public sealed class EnrollmentService(IEnrollmentStore store, IEventBus events, 
         return new(await store.CountCompletedClassesAsync(studentId, LocalDate(clock.GetUtcNow()), ct));
     }
 
+    public async Task<EnrollmentDashboardSummary> GetDashboardSummaryAsync(CancellationToken ct)
+    {
+        await EnsureReaderAsync(ct);
+        if (current.Role != Roles.Admin)
+            throw new EnrollmentFailure(403, "Only administrators can view the enrollment summary.");
+        var today = LocalDate(clock.GetUtcNow());
+        return new(await store.CountActiveStudentsAsync(today, ct), today);
+    }
+
     public async Task<PageResult<MyEnrollmentResponse>> ListMineAsync(int page, int pageSize, CancellationToken ct)
     {
         var studentId = await EnsureReaderAsync(ct);
         if (current.Role != Roles.Student)
             throw new EnrollmentFailure(403, "Only students can view their personal enrollments.");
+        (page, pageSize) = MonitoringService.Pagination(page, pageSize);
+        return await store.ListMineAsync(studentId, page, pageSize, ct);
+    }
+
+    public async Task<PageResult<MyEnrollmentResponse>> ListByStudentAsync(Guid studentId, int page, int pageSize, CancellationToken ct)
+    {
+        await EnsureManagerAsync(ct);
+        if (studentId == Guid.Empty) throw new EnrollmentFailure(400, "StudentId is required.");
         (page, pageSize) = MonitoringService.Pagination(page, pageSize);
         return await store.ListMineAsync(studentId, page, pageSize, ct);
     }

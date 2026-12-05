@@ -106,7 +106,7 @@ export type ClassQuery = {
     page?: number;
     pageSize?: number;
 };
-export type ClassPage = { items: ClassDetail[]; page: number; pageSize: number; total: number };
+export type ClassPage = { items: ClassDetail[]; page: number; pageSize: number; total: number; asOfDate?: string };
 export function listClasses(query: ClassQuery = {}): Promise<ClassPage> {
     const parameters = new URLSearchParams({
         page: String(query.page ?? 1),

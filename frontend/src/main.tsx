@@ -78,6 +78,7 @@ import { ProgressPage, StatisticsPage } from "./statistics-pages";
 import { Notifications } from "./notification-pages";
 import { FaqManagePage, FaqPage, FeedbackPage } from "./feedback-pages";
 import { Invoices } from "./finance-pages";
+import { AdminDashboard } from "./admin-dashboard";
 import { PlacementTests, Warnings } from "./monitoring-pages";
 import { ClassFeed } from "./feed-pages";
 import { bellLabel, getUnread, getUnreadCount, setUnread, subscribeUnread, unreadBadge } from "./notifications";
@@ -266,6 +267,7 @@ function Overview() {
                     <span>LEARN. CONNECT. GROW.</span>
                 </div>
             </div>
+            {user.role === "Admin" && <AdminDashboard />}
             {(user.role === "Student" || user.role === "Teacher") && <ReminderPanel student={user.role === "Student"} />}
             <div className="section-heading">
                 <h2>Không gian của bạn</h2>

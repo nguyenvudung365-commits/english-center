@@ -7,7 +7,7 @@ namespace EnglishCenter.Modules.Finance.Application.Invoices;
 
 public sealed record InvoiceResponse(Guid Id, string InvoiceNo, Guid EnrollmentId, Guid StudentId, Guid ClassId,
     decimal Amount, string Status, DateTime IssuedAtUtc, DateOnly DueDate, DateTime? PaidAtUtc = null, Guid? ConfirmedBy = null,
-    bool IsOverdue = false);
+    bool IsOverdue = false, string? StudentName = null);
 
 public sealed class FinanceFailure(int status, string message) : Exception(message)
 {
@@ -16,6 +16,7 @@ public sealed class FinanceFailure(int status, string message) : Exception(messa
 
 public sealed class InvoiceQuery(IInvoiceStore store, ICurrentUser current, IAccountAccess accounts, TimeProvider clock)
 {
+    internal bool IsManager => current.Role is Roles.Admin or Roles.Staff;
     internal DateOnly TodayInVietnam => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime.AddHours(7));
     internal async Task<Guid> EnsureReaderAsync(CancellationToken ct)
     {
@@ -36,9 +37,16 @@ public sealed class InvoiceQuery(IInvoiceStore store, ICurrentUser current, IAcc
     internal async Task<Guid> EnsureManagerAsync(CancellationToken ct)
     {
         var userId = await EnsureReaderAsync(ct);
-        if (current.Role is not (Roles.Admin or Roles.Staff))
+        if (!IsManager)
             throw new FinanceFailure(403, "Only staff manage invoices.");
         return userId;
+    }
+
+    internal async Task EnsureAdminAsync(CancellationToken ct)
+    {
+        await EnsureReaderAsync(ct);
+        if (current.Role != Roles.Admin)
+            throw new FinanceFailure(403, "Only administrators can view the finance summary.");
     }
 
     public async Task<InvoiceResponse?> GetAsync(Guid enrollmentId, CancellationToken ct)

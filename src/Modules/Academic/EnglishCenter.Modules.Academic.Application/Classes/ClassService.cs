@@ -143,14 +143,14 @@ public sealed partial class ClassService(IAcademicStore store, IEventBus events,
         var page = offset >= filtered.Count ? [] : filtered.Skip((int)offset).Take(query.PageSize).ToList();
         var courses = (await store.CoursesAsync(ct)).ToDictionary(x => x.Id);
         var teachers = (await store.TeachersAsync(ct)).ToDictionary(x => x.Id);
-        return new(page.Select(x => ToResponse(x, courses.GetValueOrDefault(x.CourseId), teachers.GetValueOrDefault(x.TeacherId))).ToList(),
-            query.Page, query.PageSize, filtered.Count);
+        return new(page.Select(x => ToResponse(x, courses.GetValueOrDefault(x.CourseId), teachers.GetValueOrDefault(x.TeacherId), today)).ToList(),
+            query.Page, query.PageSize, filtered.Count, today);
     }
 
-    private ClassResponse ToResponse(Class value, Course? course, Teacher? teacher) =>
+    private ClassResponse ToResponse(Class value, Course? course, Teacher? teacher, DateOnly? asOfDate = null) =>
         new(value.Id, value.Code, value.Name, value.CourseId, course?.Code ?? string.Empty, course?.Name ?? string.Empty,
             value.ClassType.ToString(), value.StartDate, value.EndDate, value.MaxStudents, value.TuitionFee, value.TeacherId,
-            teacher?.FullName ?? string.Empty, value.GetStatus(AcademicCalendar.Today(clock)).ToString(), value.CreatedAt);
+            teacher?.FullName ?? string.Empty, value.GetStatus(asOfDate ?? AcademicCalendar.Today(clock)).ToString(), value.CreatedAt);
 
     private static Dictionary<string, string[]> Validate(CreateClassRequest request, out ClassType classType)
     {

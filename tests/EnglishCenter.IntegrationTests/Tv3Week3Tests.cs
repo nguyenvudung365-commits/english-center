@@ -664,10 +664,10 @@ public sealed partial class Tv3Week3Tests : IAsyncLifetime
         Assert.True(r.IsSuccessStatusCode, $"Create {role}: {r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
         return (await r.Content.ReadFromJsonAsync<UserResponse>())!.Id;
     }
-    private async Task<Guid> CreateClass(int capacity = 20, DateOnly? end = null)
+    private async Task<Guid> CreateClass(int capacity = 20, DateOnly? end = null, decimal tuition = 4_500_000)
     {
         var r = await _client.PostAsJsonAsync("/api/academic/classes", new CreateClassRequest("TV3-" + Guid.NewGuid().ToString("N"),
-            "TV3 week 3", _course, "Main", Today.AddDays(-30), end ?? Today.AddDays(30), capacity, 4_500_000, _teacher));
+            "TV3 week 3", _course, "Main", Today.AddDays(-30), end ?? Today.AddDays(30), capacity, tuition, _teacher));
         r.EnsureSuccessStatusCode(); return (await r.Content.ReadFromJsonAsync<ClassResponse>())!.Id;
     }
 

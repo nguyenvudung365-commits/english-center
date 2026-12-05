@@ -22,6 +22,11 @@ public sealed class EnrollmentsController(EnrollmentService service) : Controlle
     [HttpGet("{id:guid}"), Authorize(Roles = Managers + "," + Roles.Student)]
     public Task<EnrollmentResponse> Get(Guid id, CancellationToken ct) => service.GetAsync(id, ct);
 
+    [HttpGet("dashboard-summary"), Authorize(Roles = Roles.Admin)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public Task<EnrollmentDashboardSummary> GetDashboardSummary(CancellationToken ct) =>
+        service.GetDashboardSummaryAsync(ct);
+
     [HttpPost("{id:guid}/transfer"), Authorize(Roles = Managers)]
     public async Task<IActionResult> Transfer(Guid id, TransferEnrollmentRequest request, CancellationToken ct)
     {
@@ -32,6 +37,10 @@ public sealed class EnrollmentsController(EnrollmentService service) : Controlle
     [HttpGet("mine"), Authorize(Roles = Roles.Student)]
     public Task<PageResult<MyEnrollmentResponse>> Mine(CancellationToken ct, [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20) => service.ListMineAsync(page, pageSize, ct);
+
+    [HttpGet("by-student/{studentId:guid}"), Authorize(Roles = Managers)]
+    public Task<PageResult<MyEnrollmentResponse>> ByStudent(Guid studentId, CancellationToken ct, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20) => service.ListByStudentAsync(studentId, page, pageSize, ct);
 
     // Đối soát thủ công khi event bus trong bộ nhớ đã bỏ qua handler lỗi.
     [HttpPost("{id:guid}/replay"), Authorize(Roles = Managers)]
