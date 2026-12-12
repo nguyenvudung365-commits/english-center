@@ -1,4 +1,5 @@
 using EnglishCenter.Modules.Enrollment.Application.Registrations;
+using EnglishCenter.Modules.Enrollment.Application.Monitoring;
 using EnglishCenter.Modules.Enrollment.Domain.Registrations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -44,6 +45,21 @@ internal sealed class EnrollmentStore(EnrollmentDbContext db) : IEnrollmentStore
 
     public Task<Registration?> FindAsync(Guid id, CancellationToken ct) => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
 
+    public async Task<PageResult<MyEnrollmentResponse>> ListMineAsync(Guid studentId, int page, int size, CancellationToken ct)
+    {
+        var query = from enrollment in db.Enrollments.AsNoTracking()
+                    join snapshot in db.Classes.AsNoTracking() on enrollment.ClassId equals snapshot.ClassId
+                    where enrollment.StudentId == studentId
+                    select new { Enrollment = enrollment, Class = snapshot };
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderByDescending(x => x.Enrollment.EnrolledAt).ThenBy(x => x.Enrollment.Id)
+            .Skip((page - 1) * size).Take(size)
+            .Select(x => new MyEnrollmentResponse(x.Enrollment.Id, x.Class.ClassId, x.Class.ClassCode,
+                x.Class.StartDate, x.Class.EndDate, x.Enrollment.Status, x.Enrollment.EnrolledAt, x.Enrollment.TuitionFee,
+                x.Enrollment.Status == "Active" && x.Enrollment.IsActive)).ToListAsync(ct);
+        return new(items, total, page, size);
+    }
+
     public Task<Registration?> FindAsync(Guid classId, Guid studentId, CancellationToken ct) =>
         db.Enrollments.AsNoTracking().SingleOrDefaultAsync(x => x.ClassId == classId && x.StudentId == studentId, ct);
 
@@ -53,6 +69,11 @@ internal sealed class EnrollmentStore(EnrollmentDbContext db) : IEnrollmentStore
     public async Task<IReadOnlyList<Guid>> ListActiveStudentIdsAsync(Guid classId, CancellationToken ct) =>
         await db.Enrollments.AsNoTracking().Where(x => x.ClassId == classId && x.Status == "Active" && x.IsActive)
             .Select(x => x.StudentId).Distinct().OrderBy(x => x).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Guid>> TransferredClassIdsAsync(Guid studentId, CancellationToken ct) =>
+        await db.Enrollments.Where(x => x.StudentId == studentId && x.Status == "Cancelled" &&
+            db.Enrollments.Any(target => target.TransferredFromEnrollmentId == x.Id && target.StudentId == studentId))
+            .Select(x => x.ClassId).ToListAsync(ct);
 
     public async Task<Registration> SetActiveAsync(Guid id, bool active, CancellationToken ct)
     {
@@ -71,6 +92,12 @@ internal sealed class EnrollmentStore(EnrollmentDbContext db) : IEnrollmentStore
          join snapshot in db.Classes on enrollment.ClassId equals snapshot.ClassId
          where enrollment.StudentId == studentId && enrollment.Status == "Active" && snapshot.EndDate < today
          select enrollment.Id).CountAsync(ct);
+
+    public Task<int> CountActiveStudentsAsync(DateOnly today, CancellationToken ct) =>
+        (from enrollment in db.Enrollments
+         join snapshot in db.Classes on enrollment.ClassId equals snapshot.ClassId
+         where enrollment.Status == "Active" && snapshot.StartDate <= today && today <= snapshot.EndDate
+         select enrollment.StudentId).Distinct().CountAsync(ct);
 
     public async Task<Registration> EnrollAsync(EnrollRequest request, DateTime now, DateOnly today, CancellationToken ct)
     {
@@ -100,6 +127,49 @@ internal sealed class EnrollmentStore(EnrollmentDbContext db) : IEnrollmentStore
             await tx.RollbackAsync(ct);
             db.ChangeTracker.Clear();
             throw new EnrollmentFailure(409, "Student is already enrolled in this class.");
+        }
+        return value;
+    }
+
+    public async Task<Registration> TransferAsync(Guid sourceId, Guid targetClassId, DateTime now, DateOnly today, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var source = await FindAsync(sourceId, ct) ?? throw new EnrollmentFailure(404, "Enrollment not found.");
+        if (source.ClassId == targetClassId) throw new EnrollmentFailure(400, "Choose a different class.");
+        var target = await db.Classes.AsNoTracking().SingleOrDefaultAsync(x => x.ClassId == targetClassId, ct)
+            ?? throw new EnrollmentFailure(404, "Destination class not found.");
+        if (target.EndDate < today) throw new EnrollmentFailure(400, "Destination class has ended.");
+        if (await db.Enrollments.AnyAsync(x => x.StudentId == source.StudentId && x.ClassId == targetClassId, ct))
+            throw new EnrollmentFailure(409, "Student already has an enrollment in the destination class.");
+
+        var cancelled = await db.Enrollments.Where(x => x.Id == sourceId && x.Status == "Active")
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "Cancelled").SetProperty(x => x.IsActive, false), ct);
+        if (cancelled == 0) throw new EnrollmentFailure(409, "Source enrollment is no longer active.");
+        source = (await FindAsync(sourceId, ct))!;
+
+        // Use one lock order for both classes even when transfers run in opposite directions.
+        foreach (var id in new[] { source.ClassId, targetClassId }.Order())
+        {
+            var delta = id == targetClassId ? 1 : -1;
+            var updated = await db.Classes.Where(x => x.ClassId == id &&
+                    (delta == 1 ? x.CurrentStudents < x.MaxStudents : x.CurrentStudents > 0))
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.CurrentStudents, x => x.CurrentStudents + delta), ct);
+            if (updated == 0) throw new EnrollmentFailure(409, delta == 1 ? "Destination class is full." : "Source seat could not be released.");
+        }
+
+        var value = new Registration(source.StudentId, target.ClassId, target.TuitionFee, now,
+            source.MaxAbsences, source.MaxLates, source.MaxSkippedAssignments, source.Id);
+        db.Enrollments.Add(value);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            await tx.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            throw new EnrollmentFailure(409, "Student already has an enrollment in the destination class.");
         }
         return value;
     }

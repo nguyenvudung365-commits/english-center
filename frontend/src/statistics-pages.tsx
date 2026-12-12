@@ -77,7 +77,7 @@ function StudentStatistics() {
     const statistics = useRead(load);
     const data = statistics.data;
     return <>
-        <PageHeading title="Thống kê của tôi" subtitle="Dữ liệu cá nhân theo tháng Việt Nam (UTC+7). Các phần chưa được tích hợp được ghi rõ là chưa khả dụng, không thay bằng số 0." />
+        <PageHeading title="Thống kê của tôi" subtitle="Dữ liệu cá nhân theo tháng Việt Nam (UTC+7). Chỉ số chưa có dữ liệu không được thay bằng số 0." />
         <section className="panel attendance-panel">
             <label htmlFor="statistics-month">Tháng thống kê
                 <input id="statistics-month" type="month" min="0002-01" max="9998-12" value={month ?? data?.month ?? ""} onChange={event => setMonth(event.target.value || undefined)} />
@@ -116,6 +116,8 @@ function StudentStatistics() {
                 <h2 id="statistics-contributors-heading">Các mô-đun liên quan</h2>
                 {data.contributors.map(section => <section className="statistics-contributor" key={section.key} aria-label={contributorLabels[section.key]}>
                     <h3>{contributorLabels[section.key]}</h3>
+                    {section.availability === "available" && section.key === "assessment" && <p className="small muted">Mỗi bài nộp được tính theo lần chấm hoặc cập nhật điểm gần nhất.</p>}
+                    {section.availability === "available" && section.key === "warnings" && <p className="small muted">Hệ thống ghi nhận cảnh báo đã phát sinh, chưa theo dõi thời hạn hiệu lực.</p>}
                     {section.availability === "unavailable" ? <p role="status">Chưa khả dụng — {section.reason === "not_registered" ? "mô-đun chưa đăng ký tích hợp thống kê." : "không tải được nhà cung cấp dữ liệu; thử tải lại thống kê."} Không có số liệu để kết luận.</p>
                         : <div className="academic-table-scroll" role="region" tabIndex={0} aria-label={`Số liệu ${contributorLabels[section.key]}`}><table className="academic-data-table"><caption>{contributorLabels[section.key]}: tháng đang chọn và tháng trước</caption>
                             <thead><tr><th scope="col">Chỉ số</th><th scope="col">Tháng đang chọn</th><th scope="col">Tháng trước</th><th scope="col">Thay đổi</th></tr></thead>

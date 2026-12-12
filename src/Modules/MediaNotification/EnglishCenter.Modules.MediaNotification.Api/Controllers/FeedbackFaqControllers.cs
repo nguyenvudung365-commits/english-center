@@ -29,6 +29,10 @@ public sealed class FeedbackController(FeedbackService service) : ControllerBase
     [HttpPatch("{id:guid}/status"), Authorize(Roles = Roles.AccountManagers)]
     public Task<FeedbackResponse> UpdateStatus(Guid id, FeedbackStatusRequest request, CancellationToken ct) =>
         service.UpdateStatusAsync(id, request, ct);
+
+    [HttpPost("{id:guid}/reply"), Authorize(Roles = Roles.AccountManagers)]
+    public Task<FeedbackResponse> Reply(Guid id, FeedbackReplyRequest request, CancellationToken ct) =>
+        service.ReplyAsync(id, request, ct);
 }
 
 [ApiController, Route("api/media-notification/faqs"), MediaErrors]

@@ -1,5 +1,6 @@
 ﻿using EnglishCenter.BuildingBlocks.EventBus;
 using EnglishCenter.Modules.Academic.Contracts.IntegrationEvents;
+using EnglishCenter.Modules.Academic.Contracts.Statistics;
 using EnglishCenter.Modules.Enrollment.Contracts.IntegrationEvents;
 using EnglishCenter.Modules.Finance.Contracts.IntegrationEvents;
 using EnglishCenter.Modules.MediaNotification.Application.Faqs;
@@ -17,10 +18,12 @@ public static class DependencyInjection
     {
         services.AddScoped<EnglishCenter.Modules.MediaNotification.Contracts.ISubmissionFileAccess, Files.SubmissionFileAccess>();
         services.AddScoped<EnglishCenter.Modules.MediaNotification.Contracts.IAvatarFileAccess, Files.AvatarFileAccess>();
+        services.AddScoped<EnglishCenter.Modules.MediaNotification.Contracts.IClassFileAccess, Files.ClassFileAccess>();
         services.AddScoped<Files.FileService>();
         services.AddScoped<MediaAccess>();
         services.AddScoped<NotificationService>();
         services.AddScoped<FeedbackService>();
+        services.AddScoped<IPersonalStatsContributor, FeedbackStatistics>();
         services.AddScoped<FaqService>();
         services.AddScoped<ClassFeedService>();
         services.AddIntegrationEventHandler<StudentEnrolledIntegrationEvent, NotificationHandlers>();
@@ -29,6 +32,7 @@ public static class DependencyInjection
         services.AddIntegrationEventHandler<AssignmentPublishedIntegrationEvent, NotificationHandlers>();
         services.AddIntegrationEventHandler<SubmissionGradedIntegrationEvent, NotificationHandlers>();
         services.AddIntegrationEventHandler<AttendanceRevisionRecordedIntegrationEvent, NotificationHandlers>();
+        services.AddIntegrationEventHandler<SessionScheduleChangedIntegrationEvent, NotificationHandlers>();
         services.AddIntegrationEventHandler<AssignmentMissedIntegrationEvent, NotificationHandlers>();
         return services;
     }

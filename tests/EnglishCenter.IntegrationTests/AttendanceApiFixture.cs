@@ -6,9 +6,9 @@ using Xunit;
 namespace EnglishCenter.IntegrationTests;
 
 // Composition preserves the schedule fixture's intentionally stale membership projections.
-internal sealed class AttendanceApiFixture : IAsyncDisposable
+internal sealed class AttendanceApiFixture(string? postgres = null) : IAsyncDisposable
 {
-    internal AcademicScheduleFixture Host { get; } = new();
+    internal AcademicScheduleFixture Host { get; } = new(postgres);
     internal HttpClient Client => Host.Client;
     internal Guid Student => Host.Users["student"];
     internal Guid Session { get; private set; }

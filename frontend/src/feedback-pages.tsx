@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { isAcademicId } from "./academic";
 import { ApiError, getSession, getSessionGeneration, identity } from "./api";
 import { useRead } from "./academic-pages";
 import { useAction } from "./assignment-pages";
 import { ReadFeedback } from "./attendance-pages";
 import {
     canManageFeedback, canSeeFeedback, createFaq, createFeedback, deleteFaq, feedbackStatuses, feedbackStatusLabel, listFaqs,
-    listFeedback, nextFeedbackStatus, updateFaq, updateFeedbackStatus, validateFaqDraft, validateFeedbackDraft, type Faq,
+    getFeedback, listFeedback, nextFeedbackStatus, replyToFeedback, updateFaq, updateFeedbackStatus, validateFaqDraft, validateFeedbackDraft,
+    validatePlainText, type Faq,
     type FaqDraft, type Feedback, type FeedbackDraft, type FeedbackStatus,
 } from "./feedback";
 import { formatVnDateTime } from "./format";
 import { ErrorMessage, FieldError, fieldProps, PageHeading, Pager } from "./ui";
 
 const emptyFeedback: FeedbackDraft = { title: "", content: "", rating: "5" };
-const conflictText = "Phản hồi đã được thay đổi hoặc không thể chuyển sang trạng thái này. Hãy tải lại danh sách rồi thử lại.";
+const conflictText = "Phản hồi đã thay đổi hoặc thao tác không còn khả dụng. Hãy tải lại rồi thử lại.";
 
 export function FeedbackPage() {
+    const [params] = useSearchParams();
+    const requested = params.get("id") ?? "";
+    const feedbackId = isAcademicId(requested) ? requested : "";
     const user = identity(getSession());
     if (!user) return null;
     if (!canSeeFeedback(user.role))
@@ -23,21 +28,27 @@ export function FeedbackPage() {
             <PageHeading title="Phản hồi" subtitle="Phản hồi của học viên được giáo vụ và quản trị viên xử lý." />
             <section className="panel"><p role="status">Tài khoản giáo viên không có quyền truy cập phản hồi của học viên.</p></section>
         </>;
-    return <FeedbackWorkspace key={`${getSessionGeneration()}:${user.id}`} manager={canManageFeedback(user.role)} />;
+    return <FeedbackWorkspace key={`${getSessionGeneration()}:${user.id}:${feedbackId}`} manager={canManageFeedback(user.role)} feedbackId={feedbackId} />;
 }
 
-function FeedbackWorkspace({ manager }: { manager: boolean }) {
+function FeedbackWorkspace({ manager, feedbackId }: { manager: boolean; feedbackId: string }) {
     const [status, setStatus] = useState<FeedbackStatus | "">("");
     const [search, setSearch] = useState("");
     const [query, setQuery] = useState<{ search: string; page: number }>({ search: "", page: 1 });
     const [version, setVersion] = useState(0);
-    const load = useCallback(() => listFeedback({ status: status || undefined, search: query.search, page: query.page }), [status, query, version]);
+    const load = useCallback(async () => {
+        if (!feedbackId) return listFeedback({ status: status || undefined, search: query.search, page: query.page });
+        const item = await getFeedback(feedbackId);
+        return { items: [item], total: 1, page: 1, pageSize: 1 };
+    }, [feedbackId, status, query, version]);
     const result = useRead(load);
     const [draft, setDraft] = useState<FeedbackDraft>(emptyFeedback);
     const [attempted, setAttempted] = useState(false);
     const [notice, setNotice] = useState("");
     const [patched, setPatched] = useState<Record<string, Feedback>>({});
     const [acting, setActing] = useState("");
+    const [replyDraft, setReplyDraft] = useState<{ id: string; content: string } | null>(null);
+    const [replyNotice, setReplyNotice] = useState("");
     const create = useAction();
     const move = useAction();
     const data = result.data;
@@ -48,7 +59,7 @@ function FeedbackWorkspace({ manager }: { manager: boolean }) {
     return (
         <>
             <PageHeading title="Phản hồi" subtitle={manager ? "Xem, tìm kiếm và xử lý phản hồi của học viên." : "Gửi góp ý cho trung tâm và theo dõi trạng thái xử lý."} />
-            {!manager && <section className="panel">
+            {!manager && !feedbackId && <section className="panel">
                 <h2>Gửi phản hồi mới</h2>
                 <form className="academic-form" noValidate aria-busy={create.busy} onSubmit={(event) => {
                     event.preventDefault();
@@ -86,22 +97,24 @@ function FeedbackWorkspace({ manager }: { manager: boolean }) {
                 </form>
             </section>}
             <section className="panel">
-                <h2>{manager ? "Tất cả phản hồi" : "Phản hồi của tôi"}</h2>
-                <form className="academic-filters" onSubmit={(event) => { event.preventDefault(); setQuery({ search: search.trim(), page: 1 }); }}>
+                <h2>{feedbackId ? "Chi tiết phản hồi" : manager ? "Tất cả phản hồi" : "Phản hồi của tôi"}</h2>
+                {feedbackId ? <Link className="secondary inline" to="/feedback">Về danh sách phản hồi</Link>
+                    : <form className="academic-filters" onSubmit={(event) => { event.preventDefault(); setReplyDraft(null); setQuery({ search: search.trim(), page: 1 }); }}>
                     <label htmlFor="feedback-search">Tìm theo tiêu đề hoặc nội dung
                         <input id="feedback-search" type="search" maxLength={100} value={search} onChange={(event) => setSearch(event.target.value)} />
                     </label>
                     <label htmlFor="feedback-status">Trạng thái
-                        <select id="feedback-status" value={status} onChange={(event) => { setStatus(event.target.value as FeedbackStatus | ""); setQuery((previous) => ({ ...previous, page: 1 })); }}>
+                        <select id="feedback-status" value={status} onChange={(event) => { setReplyDraft(null); setStatus(event.target.value as FeedbackStatus | ""); setQuery((previous) => ({ ...previous, page: 1 })); }}>
                             <option value="">Tất cả trạng thái</option>
                             {feedbackStatuses.map((value) => <option key={value} value={value}>{feedbackStatusLabel(value)}</option>)}
                         </select>
                     </label>
                     <button className="primary">Tìm phản hồi</button>
-                </form>
+                </form>}
+                {replyNotice && <p className="notice" role="status">{replyNotice}</p>}
                 {conflict ? <div className="error" role="alert">
                     <strong>{conflictText}</strong>
-                    <button type="button" className="secondary" onClick={() => { move.run(async () => undefined, () => undefined); setVersion((value) => value + 1); }}>Tải lại danh sách</button>
+                    <button type="button" className="secondary" onClick={() => { setReplyDraft(null); void move.run(async () => undefined, () => undefined); setVersion((value) => value + 1); }}>Tải lại phản hồi</button>
                 </div> : <ErrorMessage error={move.error} />}
                 <ReadFeedback result={result} />
                 {data && <>
@@ -110,6 +123,9 @@ function FeedbackWorkspace({ manager }: { manager: boolean }) {
                         {data.items.map((original) => {
                             const item = patched[original.id] ?? original;
                             const next = nextFeedbackStatus(item.status);
+                            const content = replyDraft?.id === item.id ? replyDraft.content : "";
+                            const replyError = validatePlainText(content, 2000, "Câu trả lời", true);
+                            const replyField = `feedback-reply-${item.id}`;
                             return (
                                 <li key={item.id}>
                                     <span className="pill">{feedbackStatusLabel(item.status)}</span>
@@ -118,15 +134,46 @@ function FeedbackWorkspace({ manager }: { manager: boolean }) {
                                     <p className="small muted">Đánh giá {item.rating}/5 · Gửi lúc <time dateTime={item.createdAtUtc}>{formatVnDateTime(item.createdAtUtc)}</time> (UTC+7)
                                         {manager && <> · Học viên {item.studentId}</>}
                                         {item.handledAtUtc && <> · Xử lý lúc {formatVnDateTime(item.handledAtUtc)}</>}</p>
-                                    {manager && next && <button type="button" className="secondary" disabled={move.busy} onClick={() => {
-                                        setActing(item.id);
-                                        void move.run(() => updateFeedbackStatus(item, next), (updated) => setPatched((previous) => ({ ...previous, [updated.id]: updated })));
-                                    }}>{move.busy && acting === item.id ? "Đang cập nhật…" : `Chuyển sang “${feedbackStatusLabel(next)}”`}</button>}
+                                    {item.reply && <div>
+                                        <strong>Trả lời từ trung tâm</strong>
+                                        <p className="assignment-description">{item.reply}</p>
+                                        <p className="small muted">{formatVnDateTime(item.repliedAtUtc)} (UTC+7)</p>
+                                    </div>}
+                                    <div className="academic-actions">
+                                        {manager && next && <button type="button" className="secondary" disabled={move.busy} onClick={() => {
+                                            setActing(item.id);
+                                            setReplyNotice("");
+                                            void move.run(() => updateFeedbackStatus(item, next), (updated) => setPatched((previous) => ({ ...previous, [updated.id]: updated })));
+                                        }}>{move.busy && acting === item.id ? "Đang cập nhật…" : `Chuyển sang “${feedbackStatusLabel(next)}”`}</button>}
+                                        {manager && !item.reply && replyDraft?.id !== item.id &&
+                                            <button type="button" className="secondary" disabled={move.busy || replyDraft !== null} onClick={() => {
+                                                setReplyNotice("");
+                                                setReplyDraft({ id: item.id, content: "" });
+                                            }}>Trả lời học viên</button>}
+                                    </div>
+                                    {manager && !item.reply && replyDraft?.id === item.id && <form className="academic-form" onSubmit={(event) => {
+                                        event.preventDefault();
+                                        if (move.busy || replyError) return;
+                                        setActing("");
+                                        void move.run(() => replyToFeedback(item, content), (updated) => {
+                                            setPatched((previous) => ({ ...previous, [updated.id]: updated }));
+                                            setReplyDraft(null);
+                                            setReplyNotice("Đã gửi câu trả lời cho học viên.");
+                                        });
+                                    }}>
+                                        <label htmlFor={replyField}>Câu trả lời cho học viên (tối đa 2.000 ký tự)</label>
+                                        <textarea id={replyField} required maxLength={2000} value={content} disabled={move.busy}
+                                            onChange={(event) => setReplyDraft({ id: item.id, content: event.target.value })} />
+                                        <div className="academic-actions">
+                                            <button className="primary" disabled={move.busy || !!replyError}>Gửi câu trả lời</button>
+                                            <button type="button" className="secondary" disabled={move.busy} onClick={() => setReplyDraft(null)}>Hủy</button>
+                                        </div>
+                                    </form>}
                                 </li>
                             );
                         })}
                     </ul>
-                    <Pager page={data.page} pageSize={data.pageSize} total={data.total} change={(page) => setQuery((previous) => ({ ...previous, page }))} label="Phân trang phản hồi" />
+                    {!feedbackId && <Pager page={data.page} pageSize={data.pageSize} total={data.total} change={(page) => { setReplyDraft(null); setQuery((previous) => ({ ...previous, page })); }} label="Phân trang phản hồi" />}
                 </>}
             </section>
         </>

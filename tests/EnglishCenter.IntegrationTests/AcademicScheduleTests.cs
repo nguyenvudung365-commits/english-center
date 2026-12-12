@@ -34,6 +34,34 @@ public sealed class AcademicScheduleTests : IAsyncLifetime
     public async Task Anonymous_CannotCreateSession() =>
         Assert.Equal(HttpStatusCode.Unauthorized, (await Client.PostAsJsonAsync(SessionsUrl, fixture.Body())).StatusCode);
 
+    [Fact]
+    public async Task SessionChanges_AreAuthorizedVersionedAndReleaseCancelledSlot()
+    {
+        await fixture.AsAsync("staff");
+        var body = fixture.Body(fixture.Second);
+        var id = (await CreateAsync(body)).GetProperty("id").GetGuid();
+        var url = $"{SessionsUrl}/{id}";
+        body["expectedRevision"] = 0;
+        body["lesson"] = "Updated lesson";
+        await fixture.AsAsync("teacher");
+        Assert.Equal(HttpStatusCode.Forbidden, (await Client.PutAsJsonAsync(url, body)).StatusCode);
+        await fixture.AsAsync("staff");
+        (await Client.PutAsJsonAsync(url, body)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await Client.PutAsJsonAsync(url, body)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Client.PostAsJsonAsync(SessionsUrl, fixture.Body())).StatusCode);
+        (await Client.PostAsJsonAsync(url + "/cancel", new { expectedRevision = 1 })).EnsureSuccessStatusCode();
+        await CreateAsync(fixture.Body());
+        await fixture.AsAsync("student");
+        var cancelled = await ReadAsync(url);
+        Assert.Equal(id, cancelled.GetProperty("id").GetGuid());
+        Assert.Equal("Updated lesson", cancelled.GetProperty("lesson").GetString());
+        Assert.True(cancelled.GetProperty("isCancelled").GetBoolean());
+        var notifications = await ReadAsync("/api/media-notification/notifications");
+        Assert.Equal(new[] { "SessionCancelled", "SessionUpdated" }, notifications.GetProperty("items").EnumerateArray()
+            .Where(x => x.GetProperty("targetId").GetGuid() == id)
+            .Select(x => x.GetProperty("kind").GetString()).Order().ToArray());
+    }
+
     [Theory]
     [InlineData("admin", 3)]
     [InlineData("staff", 3)]
@@ -178,9 +206,10 @@ public sealed class AcademicScheduleTests : IAsyncLifetime
     {
         await fixture.AsAsync(actor);
         await fixture.ChangeAccountAsync(actor, change);
+        var expected = change == "delete" ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden;
         foreach (var path in new[] { ClassesUrl, $"{ClassesUrl}/{fixture.Second}", $"{ClassesUrl}/{Guid.NewGuid()}" })
-            Assert.Equal(HttpStatusCode.Forbidden, (await Client.GetAsync(path)).StatusCode);
-        if (actor == "student") Assert.Equal(HttpStatusCode.Forbidden, (await Client.GetAsync(ClassesUrl + "/mine")).StatusCode);
+            Assert.Equal(expected, (await Client.GetAsync(path)).StatusCode);
+        if (actor == "student") Assert.Equal(expected, (await Client.GetAsync(ClassesUrl + "/mine")).StatusCode);
     }
 
     [Theory]
@@ -204,7 +233,7 @@ public sealed class AcademicScheduleTests : IAsyncLifetime
             _ => await Client.PostAsJsonAsync(ClassesUrl, new { code = "UNAUTHORIZED", name = "Synthetic", courseId = (await db.Courses.SingleAsync(x => x.Code == "SCHEDULE")).Id,
                 teacherId = fixture.Users["teacher"], classType = "Main", startDate = "2026-12-31", endDate = "2027-01-02", maxStudents = 20, tuitionFee = 0 })
         };
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(change == "delete" ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(original, await db.Classes.CountAsync());
     }
 
@@ -487,9 +516,10 @@ public sealed class AcademicScheduleTests : IAsyncLifetime
         await fixture.AsAsync(actor);
         var token = Client.DefaultRequestHeaders.Authorization;
         await fixture.ChangeAccountAsync(actor, change);
+        var expected = change == "delete" ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden;
         foreach (var path in new[] { Range(), $"{SessionsUrl}/{session.GetProperty("id").GetGuid()}", $"{SessionsUrl}/{Guid.NewGuid()}" })
-            Assert.Equal(HttpStatusCode.Forbidden, (await Client.GetAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await Client.PostAsJsonAsync(SessionsUrl, fixture.Body())).StatusCode);
+            Assert.Equal(expected, (await Client.GetAsync(path)).StatusCode);
+        Assert.Equal(expected, (await Client.PostAsJsonAsync(SessionsUrl, fixture.Body())).StatusCode);
         Assert.Equal(token, Client.DefaultRequestHeaders.Authorization);
     }
 
@@ -548,8 +578,8 @@ public sealed class AcademicScheduleTests : IAsyncLifetime
 
     private static void AssertSessionShape(JsonElement value)
     {
-        Assert.Equal(new[] { "classCode", "classId", "className", "createdAtUtc", "endsAtUtc", "examSlot", "id", "lesson",
-            "sessionType", "skills", "startsAtUtc", "teacherId", "teacherName", "unit" }, value.EnumerateObject().Select(x => x.Name).Order());
+        Assert.Equal(new[] { "classCode", "classId", "className", "createdAtUtc", "endsAtUtc", "examSlot", "id", "isCancelled", "lesson",
+            "revision", "sessionType", "skills", "startsAtUtc", "teacherId", "teacherName", "unit" }, value.EnumerateObject().Select(x => x.Name).Order());
         Assert.Equal(TimeSpan.Zero, value.GetProperty("startsAtUtc").GetDateTimeOffset().Offset);
         Assert.Equal(TimeSpan.Zero, value.GetProperty("endsAtUtc").GetDateTimeOffset().Offset);
     }

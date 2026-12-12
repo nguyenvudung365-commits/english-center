@@ -38,7 +38,7 @@ export function ReadFeedback({ result }: { result: { loading: boolean; error: un
     return <>
         {result.loading && <p role="status">Đang tải dữ liệu…</p>}
         <ErrorMessage error={result.error} />
-        {result.error ? <button className="secondary" onClick={result.retry}>Thử tải lại dữ liệu</button> : null}
+        {result.error ? <button type="button" className="secondary" onClick={result.retry}>Thử tải lại dữ liệu</button> : null}
     </>;
 }
 

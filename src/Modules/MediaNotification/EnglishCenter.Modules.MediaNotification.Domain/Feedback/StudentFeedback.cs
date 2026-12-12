@@ -14,6 +14,7 @@ public static class FeedbackStatus
 
 public sealed class StudentFeedback
 {
+    public const int ReplyMaxLength = 2000;
     private StudentFeedback() { }
 
     public Guid Id { get; private set; }
@@ -25,6 +26,9 @@ public sealed class StudentFeedback
     public DateTime CreatedAt { get; private set; }
     public Guid? HandledBy { get; private set; }
     public DateTime? HandledAt { get; private set; }
+    public string? Reply { get; private set; }
+    public Guid? RepliedBy { get; private set; }
+    public DateTime? RepliedAt { get; private set; }
     public Guid Revision { get; private set; }
 
     public static StudentFeedback Create(Guid studentId, string title, string content, int rating, DateTime now) => new()
@@ -39,6 +43,15 @@ public sealed class StudentFeedback
         Status = status;
         HandledBy = actor;
         HandledAt = now;
+        Revision = Guid.NewGuid();
+    }
+
+    public void RecordReply(string content, Guid actor, DateTime now)
+    {
+        if (Reply is not null) throw new InvalidOperationException("Feedback already has a reply.");
+        Reply = content;
+        RepliedBy = actor;
+        RepliedAt = now;
         Revision = Guid.NewGuid();
     }
 }

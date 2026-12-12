@@ -25,6 +25,30 @@ public sealed partial class Tv3Week3Tests
     private const string WarningsUrl = "/api/enrollment/warnings";
     private async Task<EnrollmentResponse> EnrollValue() =>
         (await (await Enroll()).Content.ReadFromJsonAsync<EnrollmentResponse>())!;
+
+    [Fact]
+    public async Task InvoiceBecomesOverdueAfterVietnamDueDateButCanStillBePaid()
+    {
+        var enrollment = await EnrollValue();
+        var invoice = await GetInvoice(enrollment.Id);
+        var url = $"/api/finance/invoices/{invoice.Id}";
+        var midnight = new DateTimeOffset(invoice.DueDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7));
+        _factory.Clock.UtcNow = midnight.AddTicks(-10);
+        var onTime = await _client.GetFromJsonAsync<JsonElement>(url);
+        _factory.Clock.UtcNow = midnight;
+        var list = await _client.GetFromJsonAsync<JsonElement>("/api/finance/invoices");
+        var overdue = Assert.Single(list.GetProperty("items").EnumerateArray());
+        using var payment = await _client.PostAsync($"{url}/pay", null);
+        var paid = await payment.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(HttpStatusCode.OK, payment.StatusCode);
+        Assert.False(onTime.GetProperty("isOverdue").GetBoolean());
+        Assert.True(overdue.GetProperty("isOverdue").GetBoolean());
+        Assert.Equal("Unpaid", overdue.GetProperty("status").GetString());
+        Assert.Equal("Paid", paid.GetProperty("status").GetString());
+        Assert.False(paid.GetProperty("isOverdue").GetBoolean());
+        Assert.True((await _client.GetFromJsonAsync<EnrollmentResponse>($"{Url}/{enrollment.Id}"))!.IsActive);
+    }
     private string LimitsUrl(Guid id) => $"{Url}/{id}/limits";
     private async Task SetLimits(Guid id, int absence = 0, int late = 0, int skipped = 0) =>
         (await _client.PutAsJsonAsync(LimitsUrl(id), new LimitsRequest(absence, late, skipped))).EnsureSuccessStatusCode();

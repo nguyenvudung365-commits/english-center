@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setSession, type Session } from "./api";
 import {
     canManageFeedback, canSeeFeedback, createFeedback, feedbackStatusLabel, listFaqs, listFeedback, nextFeedbackStatus,
-    updateFeedbackStatus, validateFaqDraft, validateFeedbackDraft, type Feedback,
+    getFeedback, replyToFeedback, updateFeedbackStatus, validateFaqDraft, validateFeedbackDraft, type Feedback,
 } from "./feedback";
 
 const session: Session = {
@@ -13,6 +13,7 @@ afterEach(() => { setSession(null); vi.unstubAllGlobals(); });
 const item: Feedback = {
     id: "22222222-2222-2222-2222-222222222222", studentId: "s", title: "t", content: "c", rating: 4, status: "New",
     createdAtUtc: "2026-11-17T00:00:00Z", handledBy: null, handledAtUtc: null, revision: "33333333-3333-3333-3333-333333333333",
+    reply: null, repliedAtUtc: null,
 };
 
 describe("Phản hồi", () => {
@@ -65,5 +66,16 @@ describe("Phản hồi", () => {
         await listFaqs({}, true);
         expect(fetcher.mock.calls[3][0]).toContain("/api/media-notification/faqs?page=1&pageSize=10&search=");
         expect(fetcher.mock.calls[4][0]).toBe("/api/media-notification/admin/faqs?page=1&pageSize=10");
+    });
+    it("gửi câu trả lời kèm revision và mở đúng phản hồi", async () => {
+        setSession(session);
+        const fetcher = vi.fn().mockImplementation(async () => Response.json(item));
+        vi.stubGlobal("fetch", fetcher);
+        await replyToFeedback(item, "  Đã kiểm tra.  ");
+        expect(fetcher.mock.calls[0][0]).toBe(`/api/media-notification/feedback/${item.id}/reply`);
+        expect(fetcher.mock.calls[0][1].method).toBe("POST");
+        expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ content: "Đã kiểm tra.", expectedRevision: item.revision });
+        await getFeedback(item.id);
+        expect(fetcher.mock.calls[1][0]).toBe(`/api/media-notification/feedback/${item.id}`);
     });
 });

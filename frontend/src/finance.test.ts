@@ -13,6 +13,8 @@ describe("Hóa đơn", () => {
     it("nhãn trạng thái và quyền thanh toán", () => {
         expect(invoiceStatusLabel("Unpaid")).toBe("Chưa thanh toán");
         expect(invoiceStatusLabel("Paid")).toBe("Đã thanh toán");
+        expect(invoiceStatusLabel("Unpaid", true)).toBe("Quá hạn thanh toán");
+        expect(invoiceStatusLabel("Paid", true)).toBe("Đã thanh toán");
         expect(canPayInvoice("Staff", { status: "Unpaid" })).toBe(true);
         expect(canPayInvoice("Staff", { status: "Paid" })).toBe(false);
         expect(canPayInvoice("Student", { status: "Unpaid" })).toBe(false);
