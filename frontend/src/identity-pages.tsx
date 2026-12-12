@@ -54,17 +54,19 @@ export function TeacherAdministration() {
                 </button>
             </li>)}</ul> : null}
         </section>
-        {selected && <form className="panel" onSubmit={e => { e.preventDefault(); void save(); }}>
+        {selected && <form className="panel academic-form" onSubmit={e => { e.preventDefault(); void save(); }}>
             <h2>Hồ sơ: {selected.fullName}</h2>
-            <fieldset disabled={busy}>
+            <fieldset className="form-stack" disabled={busy}>
                 <label htmlFor="managed-teacher-fullName">Họ và tên</label>
                 <input id="managed-teacher-fullName" required maxLength={200} value={selected.fullName} onChange={e => setSelected({ ...selected, fullName: e.target.value })} />
                 <label htmlFor="managed-teacher-email">Email</label>
                 <input id="managed-teacher-email" required type="email" maxLength={254} value={selected.email} onChange={e => setSelected({ ...selected, email: e.target.value })} />
                 <VietnamMobileField prefix="managed-teacher" error={error} value={selected.phone ?? ""} change={phone => setSelected({ ...selected, phone })} />
-                <button className="primary" type="submit">Lưu hồ sơ</button>{" "}
-                <button className="secondary" type="button" onClick={() => void save(true)}>{selected.isLocked ? "Mở khóa" : "Khóa tài khoản"}</button>{" "}
-                <button className="secondary" type="button" onClick={() => { setSelected(null); result.retry(); }}>Đóng và tải lại danh sách</button>
+                <div className="academic-actions">
+                    <button className="primary" type="submit">Lưu hồ sơ</button>
+                    <button className="secondary" type="button" onClick={() => void save(true)}>{selected.isLocked ? "Mở khóa" : "Khóa tài khoản"}</button>
+                    <button className="secondary" type="button" onClick={() => { setSelected(null); result.retry(); }}>Đóng và tải lại danh sách</button>
+                </div>
             </fieldset>
             <FormError error={error} prefix="managed-teacher" />
             <p role="status">{notice}</p>
@@ -228,7 +230,7 @@ export function ProfilePanel({ onProfileChange }: { onProfileChange: (profile: P
         <form onSubmit={save} aria-busy={busy}>
             <FormError error={error} prefix={prefix} />
             {notice && <p className="notice" role="status">{notice}</p>}
-            <fieldset disabled={busy || refreshingImage}>
+            <fieldset className="form-stack" disabled={busy || refreshingImage}>
                 <legend className="sr-only">Thông tin hồ sơ</legend>
                 <div className="profile-avatar-row">
                     <div className="profile-avatar">{image && !imageFailed
@@ -317,7 +319,7 @@ export function AccountCreate({ staffOnly = false, onCreated }: { staffOnly?: bo
                 {created && <div className="notice identity-created" role="status"><strong>Đã tạo tài khoản {roleLabels[created.role].toLowerCase()}.</strong><p>{created.fullName} · {created.email}</p>{created.studentCode && <p>Mã học viên: <strong>{created.studentCode}</strong></p>}<p>Bạn vẫn đang sử dụng tài khoản quản trị hiện tại.</p><button type="button" className="secondary" onClick={() => { setCreated(null); nameInput.current?.focus(); }}>Tạo tài khoản tiếp theo</button></div>}
                 <form onSubmit={submit} aria-busy={busy}>
                     <FormError error={error} prefix={prefix} />
-                    <fieldset disabled={busy}>
+                    <fieldset className="form-stack" disabled={busy}>
                         <legend className="sr-only">Thông tin tài khoản mới</legend>
                         {!staffOnly && <label htmlFor="create-role">Vai trò
                             <select id="create-role" value={role} onChange={(event) => setRole(event.target.value as "Student" | "Teacher")} {...errorAttributes(error, "role", prefix)}><option value="Student">Học viên</option><option value="Teacher">Giáo viên</option></select>

@@ -105,7 +105,7 @@ function InvoiceWorkspace({ role, search, invalid, action, revision, refresh }: 
                                 </select>
                                 <Pager page={matches.page} pageSize={matches.pageSize} total={matches.total} change={(next) => findStudents(searchedText, next)} label="Phân trang kết quả học viên" disabled={lookup.busy} />
                             </>)}
-                        <p role="status">{draftStudent ? <>Học viên đang chọn: <strong>{draftStudent}</strong> <button type="button" className="secondary" onClick={() => set({ studentId: "" })}>Bỏ chọn</button></> : "Tất cả học viên"}</p>
+                        <div className="academic-actions" role="status">{draftStudent ? <><span>Học viên đang chọn: <strong>{draftStudent}</strong></span><button type="button" className="secondary" onClick={() => set({ studentId: "" })}>Bỏ chọn</button></> : "Tất cả học viên"}</div>
                     </div>
                     <ClassSelect id="invoice-class" value={draft.classId} allLabel="Tất cả lớp" onChange={(classId) => set({ classId })} />
                     <div className="academic-field">

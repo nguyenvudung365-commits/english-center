@@ -154,6 +154,7 @@ function Login({ notice }: { notice: string }) {
                         </p>
                     )}
                     <form
+                        className="form-stack"
                         onSubmit={async (e) => {
                             e.preventDefault();
                             if (busy) return;
@@ -340,6 +341,7 @@ function Account({ onNotice, onProfileChange }: {
                         Sau khi đổi thành công, bạn cần đăng nhập lại.
                     </p>
                     <form
+                        className="form-stack"
                         onSubmit={async (e) => {
                             e.preventDefault();
                             if (busy) return;

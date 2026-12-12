@@ -26,7 +26,7 @@ function MaterialsView({ role }: { role: Role }) {
     const items = useLoad(load);
     return <>
         <PageHeading title="Tài liệu lớp" subtitle="Tài liệu giáo viên đăng cho lớp. Chỉ thành viên còn quyền học và giáo viên phụ trách xem và tải được." />
-        <section className="panel">
+        <section className="panel coursework-panel">
             <ClassSelect id="material-class" value={classId} onChange={value => {
                 const next = new URLSearchParams(params);
                 if (value) next.set("classId", value); else next.delete("classId");

@@ -67,7 +67,7 @@ function PracticeList({ manager }: { manager: boolean }) {
             </div>
             <img src="/study-desk.svg" width="300" height="190" alt="" />
         </section>
-        <section className="panel">
+        <section className="panel coursework-panel">
             <form className="academic-filters coursework-filters" onSubmit={event => { event.preventDefault(); if (classId) setQuery(previous => ({ ...previous, search: input.trim(), page: 1 })); }}>
                 <ClassSelect id="practice-class" value={classId} onChange={value => {
                     const next = new URLSearchParams(params);
@@ -120,7 +120,9 @@ export function PracticeDetails() {
     const reload = () => { setChanged(null); setEditing(false); setConfirming(false); result.retry(); };
     return <>
         <PageHeading title={item?.title ?? "Chi tiết luyện tập"} subtitle="Nội dung văn bản thuần, hiển thị nguyên văn." />
-        <Link className="secondary inline" to={item ? `/practice?classId=${encodeURIComponent(item.classId)}` : "/practice"}>Về danh sách luyện tập</Link>
+        <div className="academic-actions">
+            <Link className="secondary inline" to={item ? `/practice?classId=${encodeURIComponent(item.classId)}` : "/practice"}>Về danh sách luyện tập</Link>
+        </div>
         <ReadFeedback result={result} />
         {item && <section className="panel">
             <h2>{item.title}</h2>
