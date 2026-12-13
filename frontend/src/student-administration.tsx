@@ -140,7 +140,7 @@ function StudentContactForm({ initial, isAdmin, refreshList, reload }: {
         <form onSubmit={save} aria-busy={action.busy}>
             <FormError error={action.error} prefix={prefix} />
             {notice && <p className="notice" role="status">{notice}</p>}
-            <fieldset disabled={action.busy}>
+            <fieldset className="form-stack" disabled={action.busy}>
                 <legend className="sr-only">Thông tin liên hệ</legend>
                 <label htmlFor={`${prefix}-fullName`}>Họ và tên
                     <input id={`${prefix}-fullName`} required maxLength={200} value={name} onChange={event => setName(event.target.value)} {...errorAttributes(action.error, "fullName", prefix)} />

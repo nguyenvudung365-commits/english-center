@@ -50,7 +50,7 @@ function SessionLink({ item, classType }: { item: ScheduledSession; classType: C
     const type = types[item.sessionType];
     const classLabel = classType === "Main" ? "Lớp chính" : classType === "Supplementary" ? "Lớp bổ trợ" : null;
     const overnight = centerDate(item.startsAtUtc) !== centerDate(item.endsAtUtc);
-    return <Link className="session-link" data-type={item.sessionType} to={`/schedule/${item.id}`}>
+    return <Link className="session-link" data-type={item.sessionType} data-cancelled={item.isCancelled} to={`/schedule/${item.id}`}>
         <span className="session-card-header">
             <time dateTime={item.startsAtUtc}><span className="sr-only">Bắt đầu </span>{timeLabel(item.startsAtUtc)}</time>
             <time dateTime={item.endsAtUtc}><span className="sr-only">Kết thúc </span>{timeLabel(item.endsAtUtc)}</time>

@@ -645,15 +645,17 @@ export function CourseManagement() {
                 const { id, code, name, description } = draft;
                 void write(() => saveCourse({ code, name, description }, id), "Đã lưu khóa học.");
             }}>
-                <fieldset disabled={pending}>
+                <fieldset className="form-stack" disabled={pending}>
                     <label htmlFor="course-code">Mã khóa học</label>
                     <input id="course-code" required maxLength={50} value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} />
                     <label htmlFor="course-name">Tên khóa học</label>
                     <input id="course-name" required maxLength={200} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
                     <label htmlFor="course-description">Mô tả</label>
                     <textarea id="course-description" maxLength={2000} value={draft.description ?? ""} onChange={e => setDraft({ ...draft, description: e.target.value })} />
-                    <button className="primary">Lưu khóa học</button>{" "}
-                    <button className="secondary" type="button" onClick={() => { setDraft(null); setError(null); }}>Đóng biểu mẫu</button>
+                    <div className="academic-actions">
+                        <button className="primary">Lưu khóa học</button>
+                        <button className="secondary" type="button" onClick={() => { setDraft(null); setError(null); }}>Đóng biểu mẫu</button>
+                    </div>
                 </fieldset>
             </form>
         </section>}

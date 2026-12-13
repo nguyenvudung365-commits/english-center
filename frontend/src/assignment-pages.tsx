@@ -118,7 +118,7 @@ function StudentAssignments() {
     const patch = (value: Partial<typeof filter>) => setFilter(previous => ({ ...previous, page: 1, ...value }));
     return <>
         <PageHeading title="Bài tập" subtitle="Bài tập đã công bố cho bạn, trạng thái nộp, điểm và nhận xét. Giờ hiển thị theo Việt Nam (UTC+7)." />
-        <section className="panel">
+        <section className="panel coursework-panel">
             <h2>Bài tập của tôi</h2>
             <form className="academic-filters" onSubmit={event => { event.preventDefault(); patch({ search: input.trim() }); }}>
                 <ClassSelect id="mine-class" value={classId} allLabel="Tất cả lớp" onChange={value => { const next = new URLSearchParams(params); if (value) next.set("classId", value); else next.delete("classId"); setParams(next); setFilter(previous => ({ ...previous, page: 1 })); }} />
@@ -163,7 +163,7 @@ function ManagerAssignments() {
     const items = useLoad(load);
     return <>
         <PageHeading title="Bài tập" subtitle="Chọn lớp để xem, giao bài và theo dõi bài nộp. Chỉ thành viên và giáo viên phụ trách được truy cập." />
-        <section className="panel">
+        <section className="panel coursework-panel">
             <form className="academic-filters coursework-filters" onSubmit={event => { event.preventDefault(); if (classId) setFilter(previous => ({ ...previous, search: input.trim() })); }}>
                 <ClassSelect id="assignment-class" value={classId} onChange={value => { const next = new URLSearchParams(params); if (value) next.set("classId", value); else next.delete("classId"); setParams(next); }} />
                 {classId && <><div className="academic-field">
@@ -328,7 +328,9 @@ export function AssignmentDetails() {
     const reload = () => { setChanged(null); item.reload(); };
     return <>
         <PageHeading title={current?.title ?? "Chi tiết bài tập"} subtitle="Bài nộp được lưu sau khi tất cả file đã tải lên và xác nhận thành công." />
-        <Link className="secondary inline" to={current ? `/assignments?classId=${encodeURIComponent(current.classId)}` : "/assignments"}>Về danh sách bài tập</Link>
+        <div className="academic-actions">
+            <Link className="secondary inline" to={current ? `/assignments?classId=${encodeURIComponent(current.classId)}` : "/assignments"}>Về danh sách bài tập</Link>
+        </div>
         {!isAcademicId(id) && <ErrorMessage error={new Error("ID bài tập không hợp lệ.")} />}
         {item.loading && <p role="status">Đang tải bài tập…</p>}
         <ErrorMessage error={item.error} />
@@ -669,7 +671,7 @@ function ManageEnrollments({ initialStudentId }: { initialStudentId: string }) {
                 const name = candidates.find(student => student.id === item.studentId)?.fullName ?? item.studentId;
                 return <li key={item.id}>
                 <p>{name} · {item.status === "Cancelled" ? "Đã chuyển lớp" : item.isActive ? "Đang hoạt động" : "Đã thu hồi"}</p>
-                {item.status === "Active" && <div className="actions"><button className="secondary" disabled={action.busy} onClick={() => {
+                {item.status === "Active" && <div className="academic-actions"><button className="secondary" disabled={action.busy} onClick={() => {
                     if (!window.confirm(item.isActive ? "Thu hồi quyền học tập của học viên này?" : "Cấp lại quyền học tập cho học viên này?")) return;
                     setNotice("");
                     void action.run(signal => item.isActive ? api<unknown>(`/enrollment/memberships/${item.id}`, { method: "DELETE", signal })
@@ -691,7 +693,7 @@ function ManageEnrollments({ initialStudentId }: { initialStudentId: string }) {
                         method: "POST", body: JSON.stringify({ targetClassId }), signal,
                      }), saved => { setTransferId(""); setTargetClassId(""); setReconciliationId(saved.id); setNotice("Đã chuyển lớp. Hóa đơn gốc không thay đổi."); roster.retry(); });
                 }}>
-                    <fieldset className="session-skills" disabled={action.busy}>
+                    <fieldset className="session-skills form-stack" disabled={action.busy}>
                          <legend>Chuyển lớp cho {name}</legend>
                          <ClassSelect id="transfer-target" value={targetClassId} onChange={setTargetClassId} destinationOf={classId} />
                          <p id="transfer-policy">Giữ nguyên hóa đơn gốc, kể cả chưa thu. Kiểm tra phần đối soát trước khi xác nhận.</p>
