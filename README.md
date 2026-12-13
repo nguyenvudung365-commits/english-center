@@ -9,9 +9,9 @@
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Npgsql-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Kiến trúc](https://img.shields.io/badge/Kiến_trúc-Modular_Monolith-167D63?style=flat-square)
-![Trạng thái](https://img.shields.io/badge/Trạng_thái-Đang_phát_triển-E3A008?style=flat-square)
+![Trạng thái](https://img.shields.io/badge/Trạng_thái-Sẵn_sàng_demo-167D63?style=flat-square)
 
-[Bắt đầu](#bắt-đầu) · [Kiến trúc](#kiến-trúc) · [API](#api) · [Kiểm thử](#kiểm-thử) · [Đóng góp](#đóng-góp)
+[Demo](#demo-đồ-án) · [Bắt đầu](#bắt-đầu) · [Kiến trúc](#kiến-trúc) · [API](#api) · [Kiểm thử](#kiểm-thử) · [Đóng góp](#đóng-góp)
 
 </div>
 
@@ -23,7 +23,18 @@ English Center quản lý tài khoản, lớp học, lịch học, ghi danh, đi
 
 Dự án sử dụng **một ứng dụng triển khai, nhiều module nghiệp vụ**. Mỗi module có ranh giới dữ liệu và các tầng riêng, giúp các thành viên phát triển song song mà vẫn giữ khả năng kiểm thử và tích hợp.
 
-**Web trình bày:** [englishcenter.nguyenvudung.id.vn](https://englishcenter.nguyenvudung.id.vn/). Mã đã lên `main` không đồng nghĩa website đã chạy bản mới; kiểm tra kết quả CI và triển khai riêng.
+## Demo đồ án
+
+**Web trình bày:** [englishcenter.nguyenvudung.id.vn](https://englishcenter.nguyenvudung.id.vn/). Liên hệ nhóm để nhận tài khoản demo theo vai trò.
+
+| Vai trò | Luồng trình bày |
+|---|---|
+| Admin | Mở **Tổng quan** để xem thống kê trung tâm, số lớp hoạt động và công nợ học phí. |
+| Giáo vụ | Tra cứu học viên, lớp, ghi danh và hóa đơn. |
+| Giáo viên | Mở **Bài tập**, chọn lớp phụ trách và tải PDF từ bài nộp của học viên. |
+| Học viên | Mở **Bài tập của tôi**, xem bài đã công bố và tải PDF từ bài nộp của mình. |
+
+Trên VPS, hồ sơ và bài nộp được lưu trong PostgreSQL; tệp đính kèm nằm trong Cloudflare R2. Để minh họa luồng tải tệp, mở PDF từ bài nộp trên web và đối chiếu object trong bucket R2 tại `files/demo-v1/` bằng tài khoản Cloudflare được cấp quyền. Bucket giữ riêng tư; ứng dụng cấp URL tải có thời hạn sau khi kiểm tra quyền.
 
 ## Trạng thái
 
@@ -339,7 +350,8 @@ npm test
 npm run build
 ```
 
-Bản cập nhật giao diện [`33f0a5c`](https://github.com/nguyenvudung365-commits/english-center/commit/33f0a5c715854f488ac96568d1c7d1e648d87d5a) đạt **764/764 test frontend** và build thành công trên máy phát triển. Kết quả này không xác nhận upload R2 hoặc bản đang chạy trên VPS.
+- **GitHub Actions:** [CI của commit `cbee4e2` trên `main`](https://github.com/nguyenvudung365-commits/english-center/actions/runs/49079815841) đã qua kiểm thử backend, kiểm tra Docker Compose với PostgreSQL/MinIO, **765/765 test frontend** và build giao diện.
+- **Web demo:** Đã kiểm tra riêng trên tên miền thật: đăng nhập bằng cả bốn vai trò, xem hồ sơ và ảnh đại diện, Giáo viên tải PDF bài nộp, Học viên mở bài đã công bố và tải PDF bài nộp của mình. Sau khi nạp dữ liệu demo ngày 06/12/2026, đã đối chiếu nội dung **88 PDF và 4 ảnh đại diện** trong R2.
 
 | Bộ kiểm thử | Phạm vi |
 |---|---|
@@ -401,4 +413,4 @@ Compose gốc bật migration Identity, Academic **và MediaNotification**, mặ
 
 Kiểm tra định dạng **không phải quét malware**. Ai có URL đã ký có thể dùng URL đó trong thời hạn hiệu lực; không đưa URL vào log hoặc tài liệu công khai.
 
-**Chưa đủ điều kiện mở public:** giới hạn 20 MiB được kiểm tra khi xác nhận, không phải hạn mức ingress cho PUT staging. Trước khi public cần giới hạn upload ở tầng storage/proxy, quota và số ticket theo người dùng, giới hạn số confirm đồng thời, cùng lifecycle chỉ cho `staging/`. Chưa có background garbage collector; không đặt expiry cho toàn bộ `files/` đang được metadata tham chiếu.
+**Giới hạn khi đưa vào sử dụng với người dùng thật:** giới hạn 20 MiB được kiểm tra khi xác nhận, chưa giới hạn dung lượng PUT vào `staging/`. Cần giới hạn upload ở tầng storage/proxy, quota và số ticket theo người dùng, giới hạn số confirm đồng thời, cùng lifecycle chỉ cho `staging/`. Chưa có tác vụ tự dọn tệp rác; không đặt hạn xóa cho toàn bộ `files/` vì có tệp đang được ứng dụng tham chiếu.
