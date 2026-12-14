@@ -94,6 +94,16 @@ describe("API session contract", () => {
         });
         expect(fetcher.mock.calls[0][0]).toBe("/api/identity/auth/login");
     });
+    it("reports invalid credentials when login returns 401", async () => {
+        const title = "Invalid credentials or refresh token.";
+        fetcher.mockResolvedValue(json({ title }, 401));
+        await expect(login("staff@example.test", "incorrect")).rejects.toMatchObject({
+            status: 401,
+            message: "Email hoặc mật khẩu không đúng.",
+            serverTitle: title,
+        });
+        expect(getSession()).toBeNull();
+    });
     it("rejects invalid role claims", async () => {
         fetcher.mockResolvedValue(
             json({ ...tokens(), accessToken: token("Unknown") }),
@@ -126,6 +136,7 @@ describe("API session contract", () => {
         fetcher.mockResolvedValue(json({}, 401));
         await expect(api("/academic/courses")).rejects.toMatchObject({
             status: 401,
+            message: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
         });
         expect(getSession()).toBeNull();
         expect(fetcher).toHaveBeenCalledTimes(1);

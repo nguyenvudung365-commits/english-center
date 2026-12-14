@@ -92,11 +92,14 @@ export function identity(
         return null;
     }
 }
-async function response<T>(result: Response): Promise<T> {
+async function response<T>(
+    result: Response,
+    unauthorizedMessage = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+): Promise<T> {
     if (!result.ok) {
         const problem = await result.json().catch(() => null);
         const messages: Record<number, string> = {
-            401: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            401: unauthorizedMessage,
             403: "Bạn không có quyền thực hiện thao tác này.",
             429: "Bạn thao tác quá nhanh. Vui lòng thử lại sau.",
             500: "Máy chủ đang gặp sự cố. Vui lòng thử lại.",
@@ -234,11 +237,12 @@ export async function login(email: string, password: string) {
     const version = generation;
     await exclusive(async () => {
         checkGeneration(version);
-        const next = await response<Session>(await request("/identity/auth/login", {
+        const result = await request("/identity/auth/login", {
             method: "POST",
             headers: browserMode,
             body: JSON.stringify({ email, password }),
-        }));
+        });
+        const next = await response<Session>(result, "Email hoặc mật khẩu không đúng.");
         if (!identity(next)) throw new ApiError(0, "Phản hồi đăng nhập không hợp lệ.");
         checkGeneration(version);
         markPendingLogout(null);
