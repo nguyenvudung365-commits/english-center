@@ -234,11 +234,7 @@ export async function login(email: string, password: string) {
     const version = generation;
     await exclusive(async () => {
         checkGeneration(version);
-        const next = await response<Session>(await request("/identity/auth/login", {
-            method: "POST",
-            headers: browserMode,
-            body: JSON.stringify({ email, password }),
-        }));
+        Hiển thị 'Email hoặc mật khẩu không đúng' khi đăng nhập sai
         if (!identity(next)) throw new ApiError(0, "Phản hồi đăng nhập không hợp lệ.");
         checkGeneration(version);
         markPendingLogout(null);
