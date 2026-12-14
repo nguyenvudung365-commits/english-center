@@ -48,6 +48,7 @@ import {
     api,
     getAuthState,
     type AuthState,
+    type Role,
     getSession,
     getSessionGeneration,
     identity,
@@ -440,7 +441,7 @@ const commonLinks = [
 ];
 // Backend trả 403 cho Teacher ở các mục này nên ẩn khỏi menu.
 const hiddenFromTeacher = ["/feedback", "/warnings", "/placement-tests"];
-function navigation(role: import("./api").Role) {
+function navigation(role: Role) {
     const manager = canManageAcademic(role);
     const operational = [
         ...(manager
@@ -496,14 +497,15 @@ const navigationGroups = [
     { key: "admin", label: "Quản trị hệ thống", paths: ["/users/teachers", "/users/staff", "/faq/manage"] },
 ];
 const navigationTheme = { token: { colorPrimary: "#075985", colorText: "#1e293b", borderRadius: 8 } };
-function WorkspaceLinks({ links }: { links: ReturnType<typeof navigation> }) {
+function WorkspaceLinks({ links, role }: { links: ReturnType<typeof navigation>; role: Role }) {
     const [expanded, setExpanded] = useState(navigationGroups.map(group => group.key));
     const renderLink = (link: (typeof links)[number]) => <NavLink end={link.to === "/" || link.to === "/faq"} key={link.to} to={link.to}>
         <link.icon size={19} aria-hidden="true" />{link.label}
     </NavLink>;
     const groups = navigationGroups.flatMap(group => {
         const children = group.paths.flatMap(path => links.filter(link => link.to === path).map(renderLink));
-        return children.length ? [{ key: group.key, label: group.label, children: <div inert={!expanded.includes(group.key)}>{children}</div> }] : [];
+        const label = role === "Student" && group.key === "operations" ? "Dịch vụ học viên" : group.label;
+        return children.length ? [{ key: group.key, label, children: <div inert={!expanded.includes(group.key)}>{children}</div> }] : [];
     });
     return <ConfigProvider theme={navigationTheme} locale={viVN}>
         {links.filter(link => link.to === "/").map(renderLink)}
@@ -763,7 +765,7 @@ function App() {
                         }
                     }}
                 >
-                    <WorkspaceLinks key={user.role} links={links} />
+                    <WorkspaceLinks key={user.role} links={links} role={user.role} />
                 </nav>
                 <div className="sidebar-bottom">
                     <SidebarAvatar key={`${generation}:${avatarUrl ?? ""}`} url={avatarUrl} generation={generation} />
