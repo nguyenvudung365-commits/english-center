@@ -1,3 +1,4 @@
+import { SearchableSelect } from "./searchable-select";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApiError, getSession, getSessionGeneration, identity } from "./api";
@@ -124,12 +125,12 @@ export function Classes() {
                         <input ref={searchInput} id="class-search" type="search" maxLength={200} value={search} onChange={(event) => setSearch(event.target.value)} />
                     </label>
                     <label htmlFor="class-status">Trạng thái
-                        <select id="class-status" value={query.status ?? ""} onChange={(event) => setQuery((previous) => ({ ...previous, status: (event.target.value || undefined) as ClassQuery["status"], page: 1 }))}>
+                        <SearchableSelect id="class-status" value={query.status ?? ""} onChange={(event) => setQuery((previous) => ({ ...previous, status: (event.target.value || undefined) as ClassQuery["status"], page: 1 }))}>
                             <option value="">Tất cả trạng thái</option>
                             <option value="Upcoming">Sắp khai giảng</option>
                             <option value="Ongoing">Đang học</option>
                             <option value="Finished">Đã kết thúc</option>
-                        </select>
+                        </SearchableSelect>
                     </label>
                     <button className="primary">Tìm lớp</button>
                 </form>
@@ -478,7 +479,7 @@ export function ClassCreate() {
                         {field(
                             "courseId",
                             "Khóa học",
-                            <select
+                            <SearchableSelect
                                 {...attributes("courseId")}
                                 required
                                 disabled={
@@ -494,12 +495,12 @@ export function ClassCreate() {
                                         {item.code} · {item.name}
                                     </option>
                                 ))}
-                            </select>,
+                            </SearchableSelect>,
                         )}
                         {field(
                             "teacherId",
                             "Giáo viên",
-                            <select
+                            <SearchableSelect
                                 {...attributes("teacherId")}
                                 required
                                 disabled={
@@ -515,17 +516,17 @@ export function ClassCreate() {
                                         {item.fullName} · {item.email}
                                     </option>
                                 ))}
-                            </select>,
+                            </SearchableSelect>,
                         )}
                         {field(
                             "classType",
                             "Loại lớp",
-                            <select {...attributes("classType")} required>
+                            <SearchableSelect {...attributes("classType")} required>
                                 <option value="Main">Lớp chính</option>
                                 <option value="Supplementary">
                                     Lớp bổ trợ
                                 </option>
-                            </select>,
+                            </SearchableSelect>,
                         )}
                         {field(
                             "maxStudents",

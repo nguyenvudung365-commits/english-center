@@ -1,3 +1,4 @@
+import { SearchableSelect } from "./searchable-select";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, getSession, getSessionGeneration, identity } from "./api";
@@ -94,7 +95,7 @@ function InvoiceWorkspace({ role, search, invalid, action, revision, refresh }: 
                             ? <p role="status">Không tìm thấy học viên phù hợp.</p>
                             : <>
                                 <label htmlFor="invoice-student-result">Chọn một học viên</label>
-                                <select id="invoice-student-result" value="" onChange={(event) => {
+                                <SearchableSelect id="invoice-student-result" value="" onChange={(event) => {
                                     const student = matches.items.find((item) => item.id === event.target.value);
                                     if (!student) return;
                                     setLabels((previous) => ({ ...previous, [student.id]: studentLabel(student) }));
@@ -102,7 +103,7 @@ function InvoiceWorkspace({ role, search, invalid, action, revision, refresh }: 
                                 }}>
                                     <option value="">— Chọn trong {matches.items.length} kết quả —</option>
                                     {matches.items.map((item) => <option key={item.id} value={item.id}>{studentLabel(item)}</option>)}
-                                </select>
+                                </SearchableSelect>
                                 <Pager page={matches.page} pageSize={matches.pageSize} total={matches.total} change={(next) => findStudents(searchedText, next)} label="Phân trang kết quả học viên" disabled={lookup.busy} />
                             </>)}
                         <div className="academic-actions" role="status">{draftStudent ? <><span>Học viên đang chọn: <strong>{draftStudent}</strong></span><button type="button" className="secondary" onClick={() => set({ studentId: "" })}>Bỏ chọn</button></> : "Tất cả học viên"}</div>
@@ -110,10 +111,10 @@ function InvoiceWorkspace({ role, search, invalid, action, revision, refresh }: 
                     <ClassSelect id="invoice-class" value={draft.classId} allLabel="Tất cả lớp" onChange={(classId) => set({ classId })} />
                     <div className="academic-field">
                         <label htmlFor="invoice-status">Trạng thái</label>
-                        <select id="invoice-status" value={draft.status} onChange={(event) => set({ status: event.target.value as typeof draft.status })}>
+                        <SearchableSelect id="invoice-status" value={draft.status} onChange={(event) => set({ status: event.target.value as typeof draft.status })}>
                             <option value="">Tất cả trạng thái</option>
                             {statusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                        </select>
+                        </SearchableSelect>
                     </div>
                     <div className="academic-field">
                         <label htmlFor="invoice-month">Tháng (giờ Việt Nam)</label>
@@ -121,10 +122,10 @@ function InvoiceWorkspace({ role, search, invalid, action, revision, refresh }: 
                     </div>
                     <div className="academic-field">
                         <label htmlFor="invoice-basis">Tính tháng theo</label>
-                        <select id="invoice-basis" value={draft.dateBasis} disabled={!draft.month} onChange={(event) => set({ dateBasis: event.target.value as typeof draft.dateBasis })}>
+                        <SearchableSelect id="invoice-basis" value={draft.dateBasis} disabled={!draft.month} onChange={(event) => set({ dateBasis: event.target.value as typeof draft.dateBasis })}>
                             <option value="">Ngày phát hành hóa đơn</option>
                             <option value="Paid">Ngày thanh toán (thực thu)</option>
-                        </select>
+                        </SearchableSelect>
                     </div>
                     <button className="primary" disabled={action.busy}>Lọc hóa đơn</button>
                     <button type="button" className="secondary" disabled={action.busy} onClick={() => {

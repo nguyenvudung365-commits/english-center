@@ -5,9 +5,13 @@ export const attendanceStatuses = ["Present", "AbsentUnexcused", "AbsentExcused"
 export type AttendanceStatus = typeof attendanceStatuses[number];
 export type PageQuery = { page?: number; pageSize?: number };
 export type Page<T> = { items: T[]; page: number; pageSize: number; total: number };
+export type AttendanceSessionInfo = {
+    classCode: string; className: string; unit: string; lesson: string; startsAtUtc: string; endsAtUtc: string;
+};
 export type AttendanceRow = {
     id: string; sessionId: string; classId: string; studentId: string; status: AttendanceStatus; revision: number;
     recordedBy: string; recordedAtUtc: string; updatedBy: string; updatedAtUtc: string;
+    session?: AttendanceSessionInfo | null; studentName?: string | null; studentCode?: string | null;
 };
 export type AttendanceRevision = {
     attendanceId: string; revision: number; previousStatus: string | null; status: AttendanceStatus;
@@ -19,7 +23,7 @@ export type Summary = { recordedCount: number; counts: StatusCounts; percentages
 export type SummaryQuery = { classId?: string; sessionId?: string; studentId?: string; status?: AttendanceStatus };
 export type AttendanceQuery = SummaryQuery & PageQuery;
 export type RosterItem = { studentId: string; fullName: string | null; studentCode: string | null; isActive: boolean; attendance: AttendanceRow | null };
-export type RosterPage = Page<RosterItem> & { sessionId: string; classId: string; asOfUtc: string; canWrite: boolean; writeClosesAtUtc: string };
+export type RosterPage = Page<RosterItem> & { sessionId: string; classId: string; session?: AttendanceSessionInfo | null; asOfUtc: string; canWrite: boolean; writeClosesAtUtc: string };
 export type ReplayAttempt = {
     id: string; attendanceId: string; revision: number; requestedBy: string; requestedAtUtc: string; reason: string;
     dispatchStatus: "Pending" | "Dispatched" | "Failed"; completedAtUtc: string | null;

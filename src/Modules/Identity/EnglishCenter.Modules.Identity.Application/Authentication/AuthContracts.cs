@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using EnglishCenter.Modules.Identity.Domain.Users;
 
 namespace EnglishCenter.Modules.Identity.Application.Authentication;
@@ -8,6 +9,8 @@ public sealed record LoginRequest([Required, EmailAddress, MaxLength(254)] strin
 public sealed record RefreshRequest([Required, MaxLength(256)] string RefreshToken);
 public sealed record ChangePasswordRequest([Required, MaxLength(128)] string CurrentPassword,
     [Required, MinLength(8), MaxLength(128)] string NewPassword);
+// Account IDs and student codes are allocated by the server, never supplied at creation.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreateUserRequest([Required, EmailAddress, MaxLength(254)] string Email,
     [Required, MaxLength(200)] string FullName,
     [Required, MinLength(8), MaxLength(128)] string Password, [Required] string Role,

@@ -103,6 +103,26 @@ public sealed class AttendanceServiceTests
     }
 
     [Fact]
+    public async Task AttendanceIncludesNamesAndSessionDetailsAfterEnrollmentEnds()
+    {
+        directory.Ids.Add(student);
+        var saved = await Service.RecordAsync(store.Session.Id, student, new("Present", null), default);
+        Assert.Equal("Student", saved.StudentName);
+        Assert.Equal("HV-test", saved.StudentCode);
+        Assert.Equal("ATT", saved.Session!.ClassCode);
+        Assert.Equal("Attendance", saved.Session.ClassName);
+        Assert.Equal("Lesson", saved.Session.Lesson);
+        Assert.Equal(new DateTimeOffset(store.Session.StartsAtUtc), saved.Session.StartsAtUtc);
+
+        policy.Enrollments.Clear();
+        policy.As(Roles.Student, student);
+        var page = await Service.ListAsync(new(), default);
+        var row = Assert.Single(page.Items);
+        Assert.Equal(saved, row);
+        Assert.Equal(student, store.LastFilter!.StudentId);
+    }
+
+    [Fact]
     public async Task RosterPagesAllNamedLiveCandidatesAndRetainsInactiveHistory()
     {
         await Service.RecordAsync(store.Session.Id, student, new("Present", null), default);
@@ -117,6 +137,9 @@ public sealed class AttendanceServiceTests
         {
             var result = await Service.RosterAsync(store.Session.Id, new(page, 100), default);
             Assert.Equal(206, result.Total);
+            Assert.Equal("ATT", result.Session!.ClassCode);
+            Assert.Equal("Attendance", result.Session.ClassName);
+            Assert.Equal("Lesson", result.Session.Lesson);
             all.AddRange(result.Items);
         }
         Assert.Equal(206, all.Select(x => x.StudentId).Distinct().Count());
@@ -155,6 +178,7 @@ public sealed class AttendanceServiceTests
         internal AttendanceEntity? Row;
         internal List<AttendanceRevision> Sources { get; } = [];
         internal List<AttendanceReplayAttempt> Attempts { get; } = [];
+        internal AttendanceFilter? LastFilter;
         public Task<AttendanceEntity?> FindAsync(Guid id, CancellationToken ct) => Task.FromResult(Row?.Id == id ? Row : null);
         Task<Session?> ISessionStore.FindAsync(Guid id, CancellationToken ct) => Task.FromResult<Session?>(id == Session.Id ? Session : null);
         public Task<IReadOnlyList<AttendanceEntity>> ForSessionAsync(Guid sessionId, CancellationToken ct) => Task.FromResult<IReadOnlyList<AttendanceEntity>>(Row is null ? [] : [Row]);
@@ -177,7 +201,16 @@ public sealed class AttendanceServiceTests
         public Task<AttendanceRevision?> SourceAsync(Guid attendanceId, int revision, CancellationToken ct) => Task.FromResult(Sources.SingleOrDefault(x => x.AttendanceId == attendanceId && x.Revision == revision));
         public Task AddReplayAsync(AttendanceReplayAttempt attempt, CancellationToken ct) { Attempts.Add(attempt); return Task.CompletedTask; }
         public Task CompleteReplayAsync(AttendanceReplayAttempt attempt, CancellationToken ct) => Task.CompletedTask;
-        public Task<Page<AttendanceEntity>> ListAsync(AttendanceFilter filter, PageQuery page, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Page<AttendanceEntity>> ListAsync(AttendanceFilter filter, PageQuery page, CancellationToken ct)
+        {
+            LastFilter = filter;
+            AttendanceEntity[] items = Row is null ? [] : [Row];
+            items = items.Where(row => (filter.ClassId is null || row.ClassId == filter.ClassId)
+                && (filter.SessionId is null || row.SessionId == filter.SessionId)
+                && (filter.StudentId is null || row.StudentId == filter.StudentId)
+                && (filter.Status is null || row.Status == filter.Status)).ToArray();
+            return Task.FromResult(new Page<AttendanceEntity>(items.Skip((page.Page - 1) * page.PageSize).Take(page.PageSize).ToArray(), page.Page, page.PageSize, items.Length));
+        }
         public Task<Summary> SummaryAsync(AttendanceFilter filter, CancellationToken ct) => throw new NotSupportedException();
         public Task<Page<AttendanceRevision>> HistoryAsync(Guid attendanceId, PageQuery page, CancellationToken ct) => throw new NotSupportedException();
         public Task<Page<AttendanceReplayAttempt>> ReplaysAsync(Guid attendanceId, PageQuery page, CancellationToken ct) => throw new NotSupportedException();

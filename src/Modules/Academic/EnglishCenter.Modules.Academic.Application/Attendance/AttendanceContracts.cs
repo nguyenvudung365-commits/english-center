@@ -15,8 +15,15 @@ public sealed record AttendanceQuery(Guid? ClassId = null, Guid? SessionId = nul
 public sealed record SummaryQuery(Guid? ClassId = null, Guid? SessionId = null, Guid? StudentId = null, string? Status = null);
 public sealed record RecordAttendanceRequest(string? Status, int? ExpectedRevision);
 public sealed record ReplayAttendanceRequest(int? Revision, string? Reason);
+public sealed record AttendanceSessionInfo(string ClassCode, string ClassName, string Unit, string Lesson,
+    DateTimeOffset StartsAtUtc, DateTimeOffset EndsAtUtc);
 public sealed record AttendanceRow(Guid Id, Guid SessionId, Guid ClassId, Guid StudentId, string Status, int Revision,
-    Guid RecordedBy, DateTimeOffset RecordedAtUtc, Guid UpdatedBy, DateTimeOffset UpdatedAtUtc);
+    Guid RecordedBy, DateTimeOffset RecordedAtUtc, Guid UpdatedBy, DateTimeOffset UpdatedAtUtc)
+{
+    public AttendanceSessionInfo? Session { get; init; }
+    public string? StudentName { get; init; }
+    public string? StudentCode { get; init; }
+}
 public sealed record AttendanceRevisionResponse(Guid AttendanceId, int Revision, string? PreviousStatus, string Status,
     Guid ChangedBy, DateTimeOffset ChangedAtUtc);
 public sealed record StatusCounts(int Present, int AbsentUnexcused, int AbsentExcused, int Late, int LateOver20Min, int LeftEarly);
@@ -43,7 +50,10 @@ public sealed record Summary(int RecordedCount, StatusCounts Counts, StatusPerce
 }
 public sealed record RosterItem(Guid StudentId, string? FullName, string? StudentCode, bool IsActive, AttendanceRow? Attendance);
 public sealed record RosterPage(Guid SessionId, Guid ClassId, DateTimeOffset AsOfUtc, bool CanWrite, DateTimeOffset WriteClosesAtUtc,
-    IReadOnlyList<RosterItem> Items, int Page, int PageSize, int Total);
+    IReadOnlyList<RosterItem> Items, int Page, int PageSize, int Total)
+{
+    public AttendanceSessionInfo? Session { get; init; }
+}
 public sealed record ReplayAttempt(Guid Id, Guid AttendanceId, int Revision, Guid RequestedBy, DateTimeOffset RequestedAtUtc,
     string Reason, string DispatchStatus, DateTimeOffset? CompletedAtUtc);
 public sealed record ReplayDispatchResponse(Guid AttemptId, Guid AttendanceId, int Revision, string DispatchStatus);

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "./searchable-select";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { CircleUserRound } from "lucide-react";
@@ -165,7 +166,7 @@ export function Schedule() {
                     <button className="secondary" onClick={() => move(1)} aria-label={mode === "week" ? "Tuần sau" : "Tháng sau"}>Sau</button>
                 </div>
                 <label htmlFor="schedule-class" className="schedule-filter">Lọc theo lớp
-                    <select id="schedule-class" value={classId} disabled={classes.loading || !!classes.error} onChange={(event) => {
+                    <SearchableSelect id="schedule-class" value={classId} disabled={classes.loading || !!classes.error} onChange={(event) => {
                         const next = new URLSearchParams(parameters);
                         if (event.target.value) next.set("classId", event.target.value); else next.delete("classId");
                         setParameters(next, { replace: true });
@@ -173,7 +174,7 @@ export function Schedule() {
                         <option value="">Tất cả lớp được phép xem</option>
                         {classId && !classKnown && <option value={classId}>Lớp đang chọn (chờ xác minh)</option>}
                         {classes.data?.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-                    </select>
+                    </SearchableSelect>
                 </label>
             </div>
             <ClassLoadState result={classes} />
@@ -333,14 +334,14 @@ function SessionBatch({ classes, initialClassId, dates, clearDates, onCreated }:
             {shown("dates")}
             <div className="academic-fields">
                 <div className="academic-field"><label htmlFor="batch-classId">Lớp học</label>
-                    <select {...attributes("classId")} required value={fields.classId} disabled={pending || !classes?.length} onChange={(event) => set({ classId: event.target.value })}>
+                    <SearchableSelect {...attributes("classId")} required value={fields.classId} disabled={pending || !classes?.length} onChange={(event) => set({ classId: event.target.value })}>
                         <option value="">Chọn lớp học</option>
                         {fields.classId && !classes?.some((item) => item.id === fields.classId) && <option value={fields.classId}>Lớp đang chọn (chờ xác minh)</option>}
                         {classes?.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-                    </select>{shown("classId")}</div>
+                    </SearchableSelect>{shown("classId")}</div>
                 <div className="academic-field"><label htmlFor="batch-sessionType">Loại buổi học</label>
-                    <select {...attributes("sessionType")} value={fields.sessionType} onChange={(event) => set({ sessionType: event.target.value, ...(event.target.value === "Regular" ? { examSlot: "" } : {}) })}>
-                        {Object.entries(types).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>{shown("sessionType")}</div>
+                    <SearchableSelect {...attributes("sessionType")} value={fields.sessionType} onChange={(event) => set({ sessionType: event.target.value, ...(event.target.value === "Regular" ? { examSlot: "" } : {}) })}>
+                        {Object.entries(types).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</SearchableSelect>{shown("sessionType")}</div>
                 <div className="academic-field"><label htmlFor="batch-unit">Unit</label>
                     <input {...attributes("unit")} required maxLength={100} value={fields.unit} onChange={(event) => set({ unit: event.target.value })} />{shown("unit")}</div>
                 <div className="academic-field"><label htmlFor="batch-lesson">Bài học</label>
@@ -461,15 +462,15 @@ function SessionCreate({ classes, initialClassId, reload, existing, onSaved }: {
         }
     }}>
         <div className="academic-fields">
-            {!existing && field("classId", "Lớp học", <select {...attributes("classId")} required disabled={pending || !classes?.length}>
+            {!existing && field("classId", "Lớp học", <SearchableSelect {...attributes("classId")} required disabled={pending || !classes?.length}>
                 <option value="">Chọn lớp học</option>
                 {draft.classId && !classes?.some((item) => item.id === draft.classId) && <option value={draft.classId}>Lớp đang chọn (chờ xác minh)</option>}
                 {classes?.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-            </select>)}
-            {field("sessionType", "Loại buổi học", <select {...attributes("sessionType")} required onChange={(event) => {
+            </SearchableSelect>)}
+            {field("sessionType", "Loại buổi học", <SearchableSelect {...attributes("sessionType")} required onChange={(event) => {
                 change("sessionType", event.target.value);
                 if (event.target.value === "Regular") change("examSlot", "");
-            }}>{Object.entries(types).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>)}
+            }}>{Object.entries(types).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</SearchableSelect>)}
             {field("unit", "Unit", <input {...attributes("unit")} required maxLength={100} />)}
             {field("lesson", "Bài học", <input {...attributes("lesson")} required maxLength={200} />)}
             {field("startsAtLocal", "Bắt đầu — giờ Việt Nam (UTC+7)", <input {...attributes("startsAtLocal")} type="datetime-local" step={60} min="0001-01-01T00:00" max="9999-12-31T23:59" required />)}

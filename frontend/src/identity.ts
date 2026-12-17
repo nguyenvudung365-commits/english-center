@@ -64,8 +64,10 @@ export function normalizeVietnamMobile(input: string | null | undefined, previou
 }
 
 export const canCreateAccounts = (role: Role) => role === "Admin" || role === "Staff";
-export const createAccount = (request: CreateAccountRequest, signal?: AbortSignal) =>
-    api<CreatedAccount>("/identity/users", { method: "POST", body: JSON.stringify(request), signal });
+export const createAccount = ({ fullName, email, password, role, phone }: CreateAccountRequest, signal?: AbortSignal) =>
+    api<CreatedAccount>("/identity/users", {
+        method: "POST", body: JSON.stringify({ fullName, email, password, role, phone }), signal,
+    });
 export const getProfile = (signal?: AbortSignal) => api<Profile>("/identity/me", { signal });
 export const updateProfile = (request: UpdateProfileRequest, signal?: AbortSignal) =>
     api<Profile>("/identity/me", { method: "PUT", body: JSON.stringify(request), signal });

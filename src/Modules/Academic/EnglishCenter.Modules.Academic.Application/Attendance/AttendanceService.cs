@@ -5,6 +5,7 @@ using EnglishCenter.Modules.Academic.Application.Classes;
 using EnglishCenter.Modules.Academic.Application.Sessions;
 using EnglishCenter.Modules.Academic.Contracts.IntegrationEvents;
 using EnglishCenter.Modules.Academic.Domain.Attendance;
+using EnglishCenter.Modules.Academic.Domain.Classes;
 using EnglishCenter.Modules.Academic.Domain.Sessions;
 using EnglishCenter.Modules.Enrollment.Contracts;
 using EnglishCenter.Modules.Identity.Contracts;
@@ -39,7 +40,8 @@ public sealed class AttendanceService(IAttendanceStore store, ISessionStore sess
                 logger.LogError(ex, "Attendance {AttendanceId} revision {Revision} committed; dispatch failed. Source retained for replay.", source.AttendanceId, source.Revision);
             }
         }
-        return Row(result.Row);
+        var display = (await displays.FindActiveAsync([studentId], ct)).FirstOrDefault();
+        return Row(result.Row, SessionInfo(session, item), display);
 
         async Task Recheck(Session liveSession, Guid teacherId, CancellationToken token)
         {
@@ -60,6 +62,8 @@ public sealed class AttendanceService(IAttendanceStore store, ISessionStore sess
         var rawNow = clock.GetUtcNow().UtcDateTime;
         var session = await sessions.FindAsync(sessionId, ct) ?? throw Missing("Session");
         await access.RequireReadAsync(session.ClassId, ct);
+        var item = await classes.FindClassAsync(session.ClassId, ct) ?? throw Missing("Class");
+        var sessionInfo = SessionInfo(session, item);
         var rows = (await store.ForSessionAsync(sessionId, ct)).ToDictionary(x => x.StudentId);
         var candidates = (await roster.GetActiveStudentIdsAsync(session.ClassId, ct)).Union(rows.Keys).OrderBy(x => x).ToArray();
         var names = (await displays.FindActiveAsync(candidates, ct)).ToDictionary(x => x.StudentId);
@@ -69,14 +73,13 @@ public sealed class AttendanceService(IAttendanceStore store, ISessionStore sess
             var active = await enrollment.IsActiveAsync(session.ClassId, id, ct);
             if (!active && !rows.ContainsKey(id)) continue;
             var display = names.GetValueOrDefault(id);
-            items.Add(new(id, display?.FullName, display?.StudentCode, active, rows.TryGetValue(id, out var row) ? Row(row) : null));
+            items.Add(new(id, display?.FullName, display?.StudentCode, active, rows.TryGetValue(id, out var row) ? Row(row, sessionInfo, display) : null));
         }
-        var item = await classes.FindClassAsync(session.ClassId, ct) ?? throw Missing("Class");
         var offset = (long)(page.Page - 1) * page.PageSize;
         var selected = offset >= items.Count ? [] : items.Skip((int)offset).Take(page.PageSize).ToArray();
         return new(session.Id, session.ClassId, Utc(AttendanceEntity.Microseconds(rawNow)),
             current.Role == Roles.Teacher && actor == item.TeacherId && InWindow(session, rawNow), Utc(session.EndsAtUtc.AddHours(24)),
-            selected, page.Page, page.PageSize, items.Count);
+            selected, page.Page, page.PageSize, items.Count) { Session = sessionInfo };
     }
 
     public async Task<Page<AttendanceRow>> ListAsync(AttendanceQuery query, CancellationToken ct)
@@ -84,7 +87,29 @@ public sealed class AttendanceService(IAttendanceStore store, ISessionStore sess
         var filter = await ScopeAsync(new(query.ClassId, query.SessionId, query.StudentId, query.Status), ct);
         var page = new PageQuery(query.Page, query.PageSize); page.Validate();
         var result = await store.ListAsync(filter, page, ct);
-        return new(result.Items.Select(Row).ToArray(), result.PageNumber, result.PageSize, result.Total);
+        // Enrich only the authorized page; students can still read their historical attendance
+        // after enrollment ends without needing access to a current class or peer roster.
+        var names = (await displays.FindActiveAsync(result.Items.Select(x => x.StudentId).Distinct().ToArray(), ct))
+            .ToDictionary(x => x.StudentId);
+        var classCache = new Dictionary<Guid, Class?>();
+        var sessionCache = new Dictionary<Guid, AttendanceSessionInfo?>();
+        var rows = new List<AttendanceRow>();
+        foreach (var row in result.Items)
+        {
+            if (!sessionCache.TryGetValue(row.SessionId, out var info))
+            {
+                var session = await sessions.FindAsync(row.SessionId, ct);
+                if (!classCache.TryGetValue(row.ClassId, out var item))
+                {
+                    item = await classes.FindClassAsync(row.ClassId, ct);
+                    classCache[row.ClassId] = item;
+                }
+                info = session is not null && item is not null ? SessionInfo(session, item) : null;
+                sessionCache[row.SessionId] = info;
+            }
+            rows.Add(Row(row, info, names.GetValueOrDefault(row.StudentId)));
+        }
+        return new(rows, result.PageNumber, result.PageSize, result.Total);
     }
 
     public async Task<Summary> SummaryAsync(SummaryQuery query, CancellationToken ct) =>
@@ -190,6 +215,10 @@ public sealed class AttendanceService(IAttendanceStore store, ISessionStore sess
     private static AcademicFailure Forbidden(string message) => new(403, message);
     private static AcademicFailure Missing(string name) => new(404, $"{name} not found.");
     private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
-    private static AttendanceRow Row(AttendanceEntity x) => new(x.Id, x.SessionId, x.ClassId, x.StudentId, x.Status.ToString(), x.Revision,
-        x.RecordedBy, Utc(x.RecordedAtUtc), x.UpdatedBy, Utc(x.UpdatedAtUtc));
+    private static AttendanceSessionInfo SessionInfo(Session session, Class item) =>
+        new(item.Code, item.Name, session.Unit, session.Lesson, Utc(session.StartsAtUtc), Utc(session.EndsAtUtc));
+    private static AttendanceRow Row(AttendanceEntity x, AttendanceSessionInfo? session = null, StudentDisplay? student = null) =>
+        new(x.Id, x.SessionId, x.ClassId, x.StudentId, x.Status.ToString(), x.Revision,
+            x.RecordedBy, Utc(x.RecordedAtUtc), x.UpdatedBy, Utc(x.UpdatedAtUtc))
+        { Session = session, StudentName = student?.FullName, StudentCode = student?.StudentCode };
 }

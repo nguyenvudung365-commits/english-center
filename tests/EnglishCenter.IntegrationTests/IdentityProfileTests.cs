@@ -463,6 +463,44 @@ public sealed class IdentityProfileTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task StudentCreation_AllocatesIdentifiersWithoutClientInput()
+    {
+        await Login(Roles.Staff);
+        using var response = await client.PostAsJsonAsync("/api/identity/users", new
+        {
+            fullName = "New Student", email = "auto-student@example.test", password = Password, role = Roles.Student
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<UserResponse>();
+        Assert.NotNull(created);
+        Assert.NotEqual(Guid.Empty, created.Id);
+        Assert.Matches("^HV[0-9]{6}-[0-9]{2}$", created.StudentCode!);
+        using var scope = factory.Services.CreateScope();
+        var student = await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Users.SingleAsync(x => x.Id == created.Id);
+        Assert.Equal(created.StudentCode, student.StudentCode);
+        Assert.EndsWith($"-{student.CreatedAt.UtcDateTime:yy}", created.StudentCode);
+    }
+
+    [Theory]
+    [InlineData("id")]
+    [InlineData("studentId")]
+    [InlineData("studentCode")]
+    public async Task StudentCreation_RejectsClientSuppliedIdentifiers(string field)
+    {
+        await Login(Roles.Staff);
+        var request = new Dictionary<string, object>
+        {
+            ["fullName"] = "New Student", ["email"] = "client-id@example.test",
+            ["password"] = Password, ["role"] = Roles.Student,
+            [field] = field == "studentCode" ? "HV999999-99" : Guid.NewGuid().ToString()
+        };
+        using var response = await client.PostAsJsonAsync("/api/identity/users", request);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        Assert.False(await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Users.AnyAsync(x => x.Email == "client-id@example.test"));
+    }
+
+    [Fact]
     public async Task StudentCreation_CodesAreUniqueAndStableAcrossProfileChanges()
     {
         await Login(Roles.Admin);

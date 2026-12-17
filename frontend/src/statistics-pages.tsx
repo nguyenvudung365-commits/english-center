@@ -1,3 +1,4 @@
+import { SearchableSelect } from "./searchable-select";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getSession, getSessionGeneration, identity } from "./api";
@@ -27,11 +28,11 @@ function ProgressWorkspace({ classId }: { classId: string }) {
             <h2>Chọn lớp học</h2>
             <ReadFeedback result={classes} />
             <label htmlFor="progress-class">Tất cả lớp hiện được phép xem
-                <select id="progress-class" value={classId} disabled={classes.loading || !!classes.error} onChange={event => navigate(event.target.value ? `/progress/${event.target.value}` : "/progress")}>
+                <SearchableSelect id="progress-class" value={classId} disabled={classes.loading || !!classes.error} onChange={event => navigate(event.target.value ? `/progress/${event.target.value}` : "/progress")}>
                     <option value="">Chọn lớp để xem tiến độ</option>
                     {classId && !selected && <option value={classId}>Lớp từ đường dẫn (máy chủ xác minh quyền)</option>}
                     {classes.data?.map(item => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-                </select>
+                </SearchableSelect>
             </label>
             {classes.data?.length === 0 && <p>Chưa có lớp hiện được phép xem. Lớp đã ngừng ghi danh không được cấp quyền tiến độ từ lịch sử điểm danh.</p>}
             {!classId && <p>Chọn một lớp để xem số buổi hoàn thành, còn lại và tỷ lệ.</p>}
