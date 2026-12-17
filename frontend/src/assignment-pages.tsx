@@ -1,3 +1,4 @@
+import { SearchableSelect } from "./searchable-select";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError, getSession, getSessionGeneration, identity } from "./api";
@@ -71,11 +72,11 @@ export function ClassSelect({ id, value, onChange, allLabel, destinationOf }: { 
     const options = classes.data?.filter(item => !destinationOf || (item.id !== destinationOf && item.status !== "Finished"));
     return <div className="academic-field">
         <label htmlFor={id}>{destinationOf ? "Lớp đích" : "Lớp học"}</label>
-        <select id={id} value={value} disabled={classes.loading || !!classes.error} onChange={event => onChange(event.target.value)}>
+        <SearchableSelect id={id} value={value} disabled={classes.loading || !!classes.error} onChange={event => onChange(event.target.value)}>
             <option value="">{allLabel ?? "Chọn lớp học"}</option>
             {value && !classes.data?.some(item => item.id === value) && <option value={value}>Lớp đang chọn (máy chủ xác minh quyền)</option>}
             {options?.map(item => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-        </select>
+        </SearchableSelect>
         <ReadFeedback result={classes} />
         {options?.length === 0 && <p>{destinationOf ? "Không có lớp đích phù hợp." : "Chưa có lớp nào trong phạm vi tài khoản của bạn."}</p>}
     </div>;
@@ -86,10 +87,10 @@ function FilterSelect({ id, label, value, values, labels, all, onChange }: {
 }) {
     return <div className="academic-field">
         <label htmlFor={id}>{label}</label>
-        <select id={id} value={value} onChange={event => onChange(event.target.value)}>
+        <SearchableSelect id={id} value={value} onChange={event => onChange(event.target.value)}>
             <option value="">{all}</option>
             {values.map(item => <option key={item} value={item}>{labels[item] ?? item}</option>)}
-        </select>
+        </SearchableSelect>
     </div>;
 }
 
@@ -215,11 +216,11 @@ function SessionSelect({ id, classId, value, disabled, errors, onChange }: { id:
             <ErrorMessage error={dateError} />
         </>}
         <label htmlFor={id}>Buổi học (bắt buộc trước khi công bố)</label>
-        <select {...field} value={value} disabled={disabled || sessions.loading} aria-describedby={[field["aria-describedby"], `${id}-help`].filter(Boolean).join(" ")} onChange={event => onChange(event.target.value)}>
+        <SearchableSelect {...field} value={value} disabled={disabled || sessions.loading} aria-describedby={[field["aria-describedby"], `${id}-help`].filter(Boolean).join(" ")} onChange={event => onChange(event.target.value)}>
             <option value="">Chưa chọn buổi</option>
             {value && !sessions.data?.some(item => item.id === value) && <option value={value}>Buổi đang gắn</option>}
             {sessions.data?.map(item => <option key={item.id} value={item.id}>{[item.unit, item.lesson].filter(Boolean).join(" · ")} · {formatVnDateTime(item.startsAtUtc)}</option>)}
-        </select>
+        </SearchableSelect>
         <FieldError id={id} errors={errors} />
         <p id={`${id}-help`} className="small muted">Unit/Lesson để trống sẽ lấy theo buổi đã chọn. Lưu nháp thì có thể chọn buổi sau.</p>
         {!disabled && sessions.data?.length === 0 && <p className="small muted" role="status">Không có buổi học trong khoảng lịch này. Hãy chọn ngày khác hoặc tạo buổi ở trang Lịch học.</p>}
@@ -261,9 +262,9 @@ function AssignmentForm({ id, classId, initial, locked, create, busy, children, 
         </div>
         <div className="academic-field">
             <label htmlFor={`${id}-kind`}>Loại bài</label>
-            <select {...fieldProps(`${id}-kind`, shown.kind)} disabled={busy || locked} value={draft.kind} onChange={event => set({ kind: event.target.value })}>
+            <SearchableSelect {...fieldProps(`${id}-kind`, shown.kind)} disabled={busy || locked} value={draft.kind} onChange={event => set({ kind: event.target.value })}>
                 {assignmentKinds.map(item => <option key={item} value={item}>{assignmentKindLabel(item)}</option>)}
-            </select>
+            </SearchableSelect>
             <FieldError id={`${id}-kind`} errors={shown.kind} />
         </div>
         {!locked && <div className="academic-field">
@@ -486,9 +487,9 @@ function SubmissionReview({ assignmentId, role }: { assignmentId: string; role: 
         <div className="academic-filters">
             <div className="academic-field">
                 <label htmlFor="submission-graded">Lọc theo điểm</label>
-                <select id="submission-graded" value={graded} onChange={event => setGraded(event.target.value)}>
+                <SearchableSelect id="submission-graded" value={graded} onChange={event => setGraded(event.target.value)}>
                     <option value="">Tất cả bài nộp</option><option value="false">Chưa chấm</option><option value="true">Đã chấm</option>
-                </select>
+                </SearchableSelect>
             </div>
             <button className="secondary" disabled={submissions.loading} onClick={submissions.reload}>Tải lại danh sách</button>
         </div>
@@ -648,10 +649,10 @@ function ManageEnrollments({ initialStudentId }: { initialStudentId: string }) {
                 });
             }}>
                 <label htmlFor="roster-student">Học viên</label>
-                <select id="roster-student" value={studentId} disabled={action.busy || students.loading || !students.data} onChange={event => setStudentId(event.target.value)} required>
+                <SearchableSelect id="roster-student" value={studentId} disabled={action.busy || students.loading || !students.data} onChange={event => setStudentId(event.target.value)} required>
                     <option value="">Chọn học viên</option>
                     {candidates.map(item => <option key={item.id} value={item.id} disabled={item.isLocked}>{item.fullName} · {item.studentCode ?? item.email}{item.isLocked ? " (đã khóa)" : ""}</option>)}
-                </select>
+                </SearchableSelect>
                 {students.data?.items.length === 0 && <p>Không tìm thấy học viên.</p>}
                 <div className="academic-fields">
                     {([["maxAbsences", "Số buổi vắng tối đa"], ["maxLates", "Số lần đi muộn tối đa"], ["maxSkippedAssignments", "Số bài bỏ nộp tối đa"]] as const).map(([name, label]) =>

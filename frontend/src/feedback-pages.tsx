@@ -1,3 +1,4 @@
+import { SearchableSelect } from "./searchable-select";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { isAcademicId } from "./academic";
@@ -86,9 +87,9 @@ function FeedbackWorkspace({ manager, feedbackId }: { manager: boolean; feedback
                     </div>
                     <div className="academic-field">
                         <label htmlFor="feedback-rating">Mức hài lòng</label>
-                        <select {...fieldProps("feedback-rating", shown.rating)} required disabled={create.busy} value={draft.rating} onChange={(event) => setDraft({ ...draft, rating: event.target.value })}>
+                        <SearchableSelect {...fieldProps("feedback-rating", shown.rating)} required disabled={create.busy} value={draft.rating} onChange={(event) => setDraft({ ...draft, rating: event.target.value })}>
                             {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} / 5{value === 5 ? " — rất hài lòng" : value === 1 ? " — rất chưa hài lòng" : ""}</option>)}
-                        </select>
+                        </SearchableSelect>
                         <FieldError id="feedback-rating" errors={shown.rating} />
                     </div>
                     <ErrorMessage error={create.error} />
@@ -104,10 +105,10 @@ function FeedbackWorkspace({ manager, feedbackId }: { manager: boolean; feedback
                         <input id="feedback-search" type="search" maxLength={100} value={search} onChange={(event) => setSearch(event.target.value)} />
                     </label>
                     <label htmlFor="feedback-status">Trạng thái
-                        <select id="feedback-status" value={status} onChange={(event) => { setReplyDraft(null); setStatus(event.target.value as FeedbackStatus | ""); setQuery((previous) => ({ ...previous, page: 1 })); }}>
+                        <SearchableSelect id="feedback-status" value={status} onChange={(event) => { setReplyDraft(null); setStatus(event.target.value as FeedbackStatus | ""); setQuery((previous) => ({ ...previous, page: 1 })); }}>
                             <option value="">Tất cả trạng thái</option>
                             {feedbackStatuses.map((value) => <option key={value} value={value}>{feedbackStatusLabel(value)}</option>)}
-                        </select>
+                        </SearchableSelect>
                     </label>
                     <button className="primary">Tìm phản hồi</button>
                 </form>}
@@ -291,9 +292,9 @@ function FaqManager() {
                 <h2>Danh sách câu hỏi</h2>
                 <div className="academic-filters">
                     <label htmlFor="faq-published-filter">Hiển thị
-                        <select id="faq-published-filter" value={published} onChange={(event) => { setPublished(event.target.value as "" | "true" | "false"); setPage(1); }}>
+                        <SearchableSelect id="faq-published-filter" value={published} onChange={(event) => { setPublished(event.target.value as "" | "true" | "false"); setPage(1); }}>
                             <option value="">Tất cả</option><option value="true">Đã đăng</option><option value="false">Đang ẩn</option>
-                        </select>
+                        </SearchableSelect>
                     </label>
                 </div>
                 <ErrorMessage error={act.error} />

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using EnglishCenter.Modules.Identity.Domain.Users;
 
 namespace EnglishCenter.Modules.Identity.Application.Authentication;
@@ -8,6 +9,8 @@ public sealed record LoginRequest([Required, EmailAddress, MaxLength(254)] strin
 public sealed record RefreshRequest([Required, MaxLength(256)] string RefreshToken);
 public sealed record ChangePasswordRequest([Required, MaxLength(128)] string CurrentPassword,
     [Required, MinLength(8), MaxLength(128)] string NewPassword);
+// Account IDs and student codes are allocated by the server, never supplied at creation.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreateUserRequest([Required, EmailAddress, MaxLength(254)] string Email,
     [Required, MaxLength(200)] string FullName,
     [Required, MinLength(8), MaxLength(128)] string Password, [Required] string Role,
@@ -48,6 +51,7 @@ public interface IIdentityStore
 {
     Task<User?> FindByEmailAsync(string normalizedEmail, CancellationToken ct);
     Task<User?> FindUserAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<(Guid Id, string Name, string? Code)>> ActiveStudentsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
     Task<bool> IsActiveInRoleAsync(Guid id, string? expectedRole, CancellationToken ct);
     // Một truy vấn cho cả lô; chỉ trả tên, id không tồn tại thì vắng mặt.
     Task<IReadOnlyDictionary<Guid, string>> FullNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);

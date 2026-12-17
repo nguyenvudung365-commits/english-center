@@ -1,3 +1,4 @@
+import { SearchableSelect } from "./searchable-select";
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, getSession, getSessionGeneration, identity } from "./api";
@@ -124,9 +125,9 @@ function PlacementWorkspace({ manager }: { manager: boolean }) {
                     </div>
                     <div className="academic-field">
                         <label htmlFor="placement-mode">Hình thức</label>
-                        <select {...fieldProps("placement-mode", shown.mode)} disabled={save.busy} value={draft.mode} onChange={(event) => set({ mode: event.target.value })}>
+                        <SearchableSelect {...fieldProps("placement-mode", shown.mode)} disabled={save.busy} value={draft.mode} onChange={(event) => set({ mode: event.target.value })}>
                             <option value="Offline">Trực tiếp</option><option value="Online">Trực tuyến</option>
-                        </select>
+                        </SearchableSelect>
                         <FieldError id="placement-mode" errors={shown.mode} />
                     </div>
                     <div className="academic-field">
@@ -136,9 +137,9 @@ function PlacementWorkspace({ manager }: { manager: boolean }) {
                     </div>
                     {editing && <div className="academic-field">
                         <label htmlFor="placement-status">Trạng thái</label>
-                        <select {...fieldProps("placement-status", shown.status)} disabled={save.busy} value={draft.status} onChange={(event) => set({ status: event.target.value })}>
+                        <SearchableSelect {...fieldProps("placement-status", shown.status)} disabled={save.busy} value={draft.status} onChange={(event) => set({ status: event.target.value })}>
                             {["Pending", "Done", "Cancelled"].map((value) => <option key={value} value={value}>{placementStatusLabel(value)}</option>)}
-                        </select>
+                        </SearchableSelect>
                         <FieldError id="placement-status" errors={shown.status} />
                     </div>}
                     <div className="academic-field">

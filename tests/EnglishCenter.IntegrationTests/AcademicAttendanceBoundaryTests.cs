@@ -72,17 +72,21 @@ public sealed class AcademicAttendanceBoundaryTests : IAsyncLifetime
     public async Task TeacherRequiresClassScopeAndStudentCannotReadPeersOrRoster()
     {
         var id = await RecordAsync();
-        foreach (var suffix in new[] { "", "/summary" })
+        foreach (var suffix in new[] { "", "/summary", "/choices" })
         {
             await ExpectAsync("/api/academic/attendance" + suffix, HttpStatusCode.BadRequest);
             await ExpectAsync($"/api/academic/attendance{suffix}?classId={fixture.Host.Other}", HttpStatusCode.Forbidden);
         }
         await fixture.AsAsync("student");
+        var own = await fixture.ReadAsync("/api/academic/attendance/choices");
+        Assert.Single(own.GetProperty("sessions").EnumerateArray());
+        Assert.Empty(own.GetProperty("students").EnumerateArray());
         foreach (var suffix in new[] { "", "/summary" })
             await ExpectAsync($"/api/academic/attendance{suffix}?studentId={fixture.Host.Users["other-student"]}", HttpStatusCode.Forbidden);
         await ExpectAsync(fixture.RosterUrl, HttpStatusCode.Forbidden);
         Assert.Equal(1, (await fixture.ReadAsync($"/api/academic/attendance/{id}/history")).GetProperty("total").GetInt32());
         await fixture.AsAsync("other-student");
+        Assert.Empty((await fixture.ReadAsync("/api/academic/attendance/choices")).GetProperty("sessions").EnumerateArray());
         await ExpectAsync($"/api/academic/attendance/{id}/history", HttpStatusCode.Forbidden);
     }
 
@@ -134,6 +138,7 @@ public sealed class AcademicAttendanceBoundaryTests : IAsyncLifetime
         var attempt = Assert.Single(audit.GetProperty("items").EnumerateArray());
         Assert.Equal(dispatched.GetProperty("attemptId").GetGuid(), attempt.GetProperty("id").GetGuid());
         Assert.Equal(fixture.Host.Users[actor], attempt.GetProperty("requestedBy").GetGuid());
+        Assert.False(string.IsNullOrWhiteSpace(attempt.GetProperty("requestedByName").GetString()));
         Assert.Equal("Đối soát Việt 🗓 '", attempt.GetProperty("reason").GetString());
         Assert.Equal("Dispatched", attempt.GetProperty("dispatchStatus").GetString());
         Assert.NotEqual(JsonValueKind.Null, attempt.GetProperty("completedAtUtc").ValueKind);

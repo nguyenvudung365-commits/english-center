@@ -20,6 +20,9 @@ public sealed class AttendanceController(AttendanceService attendance) : Control
     [HttpGet]
     public Task<Page<AttendanceRow>> List([FromQuery] AttendanceQuery query, CancellationToken ct) => attendance.ListAsync(query, ct);
 
+    [HttpGet("choices")]
+    public Task<AttendanceChoices> Choices([FromQuery] Guid? classId, CancellationToken ct) => attendance.ChoicesAsync(classId, ct);
+
     [HttpGet("summary")]
     public Task<Summary> Summary([FromQuery] SummaryQuery query, CancellationToken ct) => attendance.SummaryAsync(query, ct);
 

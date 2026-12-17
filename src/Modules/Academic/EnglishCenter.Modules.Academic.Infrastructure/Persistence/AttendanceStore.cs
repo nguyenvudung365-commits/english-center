@@ -26,6 +26,24 @@ internal sealed class AttendanceStore(AcademicDbContext db) : IAttendanceStore
         return await PageAsync(query, page, ct);
     }
 
+    public Task<Guid[]> StudentIdsAsync(AttendanceFilter filter, CancellationToken ct) =>
+        Filter(filter).Select(x => x.StudentId).Distinct().ToArrayAsync(ct);
+
+    public async Task<IReadOnlyList<SessionChoice>> SessionsAsync(AttendanceFilter filter, Guid[]? sessionIds, CancellationToken ct)
+    {
+        var sessions = db.Sessions.AsNoTracking();
+        var recorded = Filter(filter).Select(a => a.SessionId);
+        sessions = sessionIds is null
+            ? sessions.Where(s => recorded.Contains(s.Id))
+            : sessions.Where(s => sessionIds.Contains(s.Id));
+        var rows = await (from s in sessions
+                          join c in db.Classes on s.ClassId equals c.Id
+                          orderby s.StartsAtUtc descending, s.Id
+                          select new { s.Id, s.ClassId, c.Code, c.Name, s.Unit, s.Lesson, s.StartsAtUtc, s.EndsAtUtc }).ToArrayAsync(ct);
+        return rows.Select(x => new SessionChoice(x.Id, x.ClassId, new(x.Code, x.Name, x.Unit, x.Lesson,
+            DateTime.SpecifyKind(x.StartsAtUtc, DateTimeKind.Utc), DateTime.SpecifyKind(x.EndsAtUtc, DateTimeKind.Utc)))).ToArray();
+    }
+
     public async Task<Summary> SummaryAsync(AttendanceFilter filter, CancellationToken ct)
     {
         var counts = await Filter(filter).GroupBy(x => x.Status).Select(x => new { Status = x.Key, Count = x.Count() }).ToDictionaryAsync(x => x.Status, x => x.Count, ct);

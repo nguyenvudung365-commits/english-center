@@ -47,6 +47,7 @@ public sealed class ApiErrorContractTests
         private static Exception Boom() => new InvalidOperationException(SecretMessage);
         public Task<User?> FindByEmailAsync(string normalizedEmail, CancellationToken ct) => throw Boom();
         public Task<User?> FindUserAsync(Guid id, CancellationToken ct) => throw Boom();
+        public Task<IReadOnlyList<(Guid Id, string Name, string? Code)>> ActiveStudentsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) => throw Boom();
         public Task<bool> IsActiveInRoleAsync(Guid id, string? expectedRole, CancellationToken ct) => throw Boom();
         public Task<IReadOnlyDictionary<Guid, string>> FullNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) => throw Boom();
         public Task<RefreshSession?> FindSessionAsync(string hash, CancellationToken ct) => throw Boom();

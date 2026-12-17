@@ -57,6 +57,20 @@ describe("Identity account and profile contracts", () => {
         expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual(request);
         expect(getSession()).toEqual(session);
     });
+    it("sends only editable account fields and uses the student identifiers returned by the server", async () => {
+        setSession(session);
+        const request = {
+            fullName: "Student", email: "s@example.test", password: "password123", role: "Student" as const,
+            phone: "+84901234567", id: "client-id", studentId: "client-student-id", studentCode: "HV999999-99",
+        };
+        const created = { id: "server-id", fullName: request.fullName, email: request.email, role: request.role, phone: request.phone, studentCode: "HV000001-26" };
+        const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify(created), { status: 201 }));
+        vi.stubGlobal("fetch", fetcher);
+        expect(await createAccount(request)).toEqual(created);
+        expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({
+            fullName: request.fullName, email: request.email, password: request.password, role: request.role, phone: request.phone,
+        });
+    });
     it("reads and updates only the caller profile", async () => {
         setSession(session);
         const fetcher = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ fullName: "Name" }), { status: 200 }));

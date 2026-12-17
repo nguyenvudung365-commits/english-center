@@ -1,12 +1,13 @@
+import { SearchableSelect } from "./searchable-select";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, getSession, getSessionGeneration, identity, type Role } from "./api";
 import { canManageAcademic, listClasses, type ClassDetail } from "./academic";
 import { useRead } from "./academic-pages";
 import {
-    attendanceStatuses, getAttendanceSummary, listAttendance, listAttendanceHistory, listAttendanceReplays,
+    attendanceStatuses, getAttendanceChoices, getAttendanceSummary, listAttendance, listAttendanceHistory, listAttendanceReplays,
     listSessionAttendance, recordAttendance, replayAttendance,
-    type AttendanceRow, type AttendanceStatus, type Page, type RosterItem, type Summary, type SummaryQuery,
+    type AttendanceRow, type AttendanceSessionInfo, type AttendanceStatus, type Page, type RosterItem, type Summary, type SummaryQuery,
 } from "./attendance";
 import { calendarRange, centerDate, listSessions } from "./schedule";
 import { ErrorMessage, PageHeading } from "./ui";
@@ -19,6 +20,11 @@ const countKeys = ["present", "absentUnexcused", "absentExcused", "late", "lateO
 export const academicTime = (instant: string) => new Intl.DateTimeFormat("vi-VN", {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh", hourCycle: "h23",
 }).format(new Date(instant));
+export const attendanceSessionLabel = (session?: AttendanceSessionInfo | null) => session
+    ? `${[session.unit, session.lesson].filter(Boolean).join(" · ")} · ${academicTime(session.startsAtUtc)}`
+    : "Thông tin buổi học không còn khả dụng";
+export const attendanceClassLabel = (session?: AttendanceSessionInfo | null) => session
+    ? `${session.classCode} · ${session.className}` : "Thông tin lớp không còn khả dụng";
 
 export async function allVisibleClasses(): Promise<ClassDetail[]> {
     const generation = getSessionGeneration();
@@ -102,7 +108,7 @@ function AttendancePicker({ classId }: { classId: string }) {
         <ReadFeedback result={classes} />
         <div className="academic-filters">
             <label htmlFor="attendance-class">Lớp được phép xem
-                <select id="attendance-class" value={classId} disabled={classes.loading || !!classes.error} onChange={(event) => {
+                <SearchableSelect id="attendance-class" value={classId} disabled={classes.loading || !!classes.error} onChange={(event) => {
                     const next = new URLSearchParams(parameters);
                     if (event.target.value) next.set("classId", event.target.value); else next.delete("classId");
                     setParameters(next);
@@ -110,7 +116,7 @@ function AttendancePicker({ classId }: { classId: string }) {
                     <option value="">Chọn lớp học</option>
                     {classId && !classes.data?.some(item => item.id === classId) && <option value={classId}>Lớp đang chọn (máy chủ xác minh quyền)</option>}
                     {classes.data?.map(item => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-                </select>
+                </SearchableSelect>
             </label>
             <label htmlFor="attendance-session-month">Tháng lịch — giờ Việt Nam
                 <input id="attendance-session-month" type="month" min="0002-01" max="9998-12" value={anchor} onChange={(event) => {
@@ -135,6 +141,22 @@ function AttendanceRecords({ role, sessionId, classId }: { role: Role; sessionId
     const status = parameters.get("status") ?? "";
     const filterSession = sessionId || parameters.get("sessionId") || "";
     const filterStudent = role === "Student" ? "" : parameters.get("studentId") || "";
+    const [draftClass, setDraftClass] = useState(classId);
+    const [draftSession, setDraftSession] = useState(filterSession);
+    const [draftStudent, setDraftStudent] = useState(filterStudent);
+    const classes = useRead(allVisibleClasses);
+    const loadChoices = useCallback(() => role === "Teacher" && !draftClass
+        ? Promise.resolve(null) : getAttendanceChoices(draftClass), [draftClass, role]);
+    const choices = useRead(loadChoices);
+    const classOptions = new Map(classes.data?.map(item => [item.id, `${item.code} · ${item.name}`]));
+    const sessionOptions = new Map<string, string>();
+    const studentOptions = new Map<string, string>();
+    for (const row of choices.data?.sessions ?? []) {
+        classOptions.set(row.classId, attendanceClassLabel(row.session));
+        sessionOptions.set(row.sessionId, `${attendanceClassLabel(row.session)} · ${attendanceSessionLabel(row.session)}`);
+    }
+    for (const student of choices.data?.students ?? [])
+        studentOptions.set(student.studentId, [student.fullName, student.studentCode].filter(Boolean).join(" · "));
     const query = useMemo<SummaryQuery>(() => ({
         ...(classId ? { classId } : {}), ...(filterSession ? { sessionId: filterSession } : {}),
         ...(filterStudent ? { studentId: filterStudent } : {}), ...(status ? { status: status as AttendanceStatus } : {}),
@@ -148,6 +170,8 @@ function AttendanceRecords({ role, sessionId, classId }: { role: Role; sessionId
     return <>
         <section className="panel attendance-panel">
             <h2>{role === "Student" ? "Bản ghi của tôi" : "Tra cứu bản ghi"}</h2>
+            <ReadFeedback result={classes} />
+            <ReadFeedback result={choices} />
             <form className="academic-filters" onSubmit={(event) => {
                 event.preventDefault();
                 const values = new FormData(event.currentTarget);
@@ -158,24 +182,38 @@ function AttendanceRecords({ role, sessionId, classId }: { role: Role; sessionId
                 }
                 setParameters(next);
             }}>
-                <label htmlFor="attendance-filter-class">ID lớp (không bắt buộc)
-                    <input id="attendance-filter-class" name="classId" defaultValue={classId} maxLength={36} />
+                <label htmlFor="attendance-filter-class">Lớp học
+                    <SearchableSelect id="attendance-filter-class" name="classId" value={draftClass} onChange={event => {
+                        setDraftClass(event.target.value); setDraftSession(""); setDraftStudent("");
+                    }}>
+                        <option value="">Tất cả lớp học</option>
+                        {draftClass && !classOptions.has(draftClass) && <option value={draftClass}>Lớp đang lọc</option>}
+                        {[...classOptions].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </SearchableSelect>
                 </label>
-                {!sessionId && <label htmlFor="attendance-filter-session">ID buổi học (không bắt buộc)
-                    <input id="attendance-filter-session" name="sessionId" defaultValue={filterSession} maxLength={36} />
+                {!sessionId && <label htmlFor="attendance-filter-session">Buổi học
+                    <SearchableSelect id="attendance-filter-session" name="sessionId" value={draftSession} disabled={choices.loading} onChange={event => setDraftSession(event.target.value)}>
+                        <option value="">Tất cả buổi học</option>
+                        {draftSession && !sessionOptions.has(draftSession) && <option value={draftSession}>Buổi học đang lọc</option>}
+                        {[...sessionOptions].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </SearchableSelect>
                 </label>}
-                {role !== "Student" && <label htmlFor="attendance-filter-student">ID học viên (không bắt buộc)
-                    <input id="attendance-filter-student" name="studentId" defaultValue={filterStudent} maxLength={36} />
+                {role !== "Student" && <label htmlFor="attendance-filter-student">Học viên
+                    <SearchableSelect id="attendance-filter-student" name="studentId" value={draftStudent} disabled={choices.loading} onChange={event => setDraftStudent(event.target.value)}>
+                        <option value="">Tất cả học viên</option>
+                        {draftStudent && !studentOptions.has(draftStudent) && <option value={draftStudent}>Học viên đang lọc</option>}
+                        {[...studentOptions].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </SearchableSelect>
                 </label>}
                 <label htmlFor="attendance-filter-status">Trạng thái
-                    <select id="attendance-filter-status" name="status" defaultValue={status}>
+                    <SearchableSelect id="attendance-filter-status" name="status" defaultValue={status}>
                         <option value="">Tất cả trạng thái</option>
                         {attendanceStatuses.map(value => <option key={value} value={value}>{attendanceLabels[value]}</option>)}
-                    </select>
+                    </SearchableSelect>
                 </label>
-                <button className="primary">Lọc bản ghi</button>
+                <button className="primary" disabled={choices.loading || !!choices.error}>Lọc bản ghi</button>
             </form>
-            {role === "Student" && <p className="small muted">Để trống ID lớp để xem cả lịch sử sau khi ngừng ghi danh. Tất cả bộ lọc luôn chỉ áp dụng cho chính bạn.</p>}
+            {role === "Student" && <p className="small muted">Chọn tất cả lớp học để xem cả lịch sử sau khi ngừng ghi danh. Tất cả bộ lọc luôn chỉ áp dụng cho chính bạn.</p>}
             {!canRead ? <p>Chọn lớp được phân công để tra cứu điểm danh.</p> : <>
                 <ReadFeedback result={records} />
                 {records.data && <>
@@ -184,8 +222,8 @@ function AttendanceRecords({ role, sessionId, classId }: { role: Role; sessionId
                         <table className="academic-data-table"><caption>Trạng thái mới nhất của các bản ghi phù hợp</caption>
                             <thead><tr><th scope="col">Buổi học / lớp</th><th scope="col">{role === "Student" ? "Trạng thái" : "Học viên / trạng thái"}</th><th scope="col">Cập nhật (UTC+7)</th><th scope="col">Lịch sử</th></tr></thead>
                             <tbody>{records.data.items.map(row => <tr key={row.id}>
-                                <td><Link className="accent" to={`/attendance/${row.sessionId}`}>Buổi {row.sessionId}</Link><br /><span className="small">Lớp {row.classId}</span></td>
-                                <td>{role !== "Student" && <><span className="small">{row.studentId}</span><br /></>}{attendanceLabels[row.status]} · v{row.revision}</td>
+                                <td><Link className="accent" to={`/attendance/${row.sessionId}`}>{attendanceSessionLabel(row.session)}</Link><br /><span className="small">{attendanceClassLabel(row.session)}</span></td>
+                                <td>{role !== "Student" && <><span>{row.studentName ?? "Tên học viên không còn khả dụng"}</span><br /><span className="small">{row.studentCode}</span><br /></>}{attendanceLabels[row.status]} · v{row.revision}</td>
                                 <td><time dateTime={row.updatedAtUtc}>{academicTime(row.updatedAtUtc)}</time></td>
                                 <td><button className="secondary" aria-expanded={selected?.id === row.id} aria-controls="attendance-history" onClick={() => setSelected(selected?.id === row.id ? null : row)}>Xem lịch sử</button></td>
                             </tr>)}</tbody>
@@ -213,11 +251,12 @@ function SessionRoster({ sessionId, role }: { sessionId: string; role: Role }) {
     return <>
         <section className="panel attendance-panel">
             <h2>Danh sách điểm danh buổi học</h2>
-            <p className="small">ID buổi học: {sessionId}</p>
             <p role="status">{notice}</p>
             <ReadFeedback result={roster} />
             <button className="secondary" onClick={reload}>Tải lại danh sách và tổng hợp</button>
             {roster.data && <>
+                <p><strong>{attendanceSessionLabel(roster.data.session)}</strong><br />{attendanceClassLabel(roster.data.session)}</p>
+                {roster.data.session && <p className="small">Kết thúc: {academicTime(roster.data.session.endsAtUtc)} (UTC+7)</p>}
                 <p>Hạn ghi nhận do máy chủ cung cấp: <time dateTime={roster.data.writeClosesAtUtc}>{academicTime(roster.data.writeClosesAtUtc)}</time> (UTC+7).</p>
                 <p>{role !== "Teacher" ? "Chế độ quản lý: chỉ đọc và kiểm tra lịch sử, không ghi điểm danh."
                     : roster.data.canWrite ? "Máy chủ hiện cho phép ghi nhận cho học viên còn hoạt động." : "Máy chủ hiện không cho phép ghi nhận. Chỉ xem dữ liệu."}</p>
@@ -283,11 +322,11 @@ function RosterRow({ item, sessionId, writable, saved, history, conflict }: {
                 }
             }}>
                 <label htmlFor={`attendance-status-${item.studentId}`}>Trạng thái cho {label}</label>
-                <select id={`attendance-status-${item.studentId}`} value={status} disabled={pending || mustReload} required aria-invalid={error instanceof ApiError && error.status === 400}
+                <SearchableSelect id={`attendance-status-${item.studentId}`} value={status} disabled={pending || mustReload} required aria-invalid={error instanceof ApiError && error.status === 400}
                     aria-describedby={error ? `attendance-error-${item.studentId}` : undefined} onChange={event => { setStatus(event.target.value as AttendanceStatus | ""); setError(null); setNotice(""); }}>
                     <option value="" disabled>Chưa ghi nhận — chọn trạng thái</option>
                     {attendanceStatuses.map(value => <option key={value} value={value}>{attendanceLabels[value]}</option>)}
-                </select>
+                </SearchableSelect>
                 <button className="primary" disabled={pending || !status || mustReload}>{pending ? "Đang lưu…" : "Lưu điểm danh"}</button>
             </form>}
             <div id={`attendance-error-${item.studentId}`}><ErrorMessage error={error} /></div>
@@ -306,7 +345,7 @@ function AttendanceHistory({ row, manager }: { row: AttendanceRow; manager: bool
     const history = useRead(load);
     return <section id="attendance-history" className="panel attendance-panel" aria-labelledby="attendance-history-title">
         <h2 id="attendance-history-title" tabIndex={-1} ref={heading}>Lịch sử phiên bản điểm danh</h2>
-        <p className="small">Bản ghi {row.id} · học viên {row.studentId}</p>
+        <p>{row.studentName ?? "Tên học viên không còn khả dụng"}{row.studentCode ? ` · ${row.studentCode}` : ""}<br />{attendanceClassLabel(row.session)}<br />{attendanceSessionLabel(row.session)}</p>
         <ReadFeedback result={history} />
         {history.data && <>
             {!history.data.items.length && <p>Không có phiên bản trong trang này.</p>}
@@ -314,7 +353,7 @@ function AttendanceHistory({ row, manager }: { row: AttendanceRow; manager: bool
                 <thead><tr><th scope="col">Phiên bản</th><th scope="col">Trước</th><th scope="col">Sau</th><th scope="col">Người thay đổi</th><th scope="col">Thời điểm (UTC+7)</th></tr></thead>
                 <tbody>{history.data.items.map(item => <tr key={item.revision}><th scope="row">{item.revision}</th>
                     <td>{item.previousStatus === null ? "Chưa ghi nhận" : attendanceLabels[item.previousStatus as AttendanceStatus] ?? item.previousStatus}</td>
-                    <td>{attendanceLabels[item.status]}</td><td>{item.changedBy}</td><td><time dateTime={item.changedAtUtc}>{academicTime(item.changedAtUtc)}</time></td>
+                    <td>{attendanceLabels[item.status]}</td><td>{item.changedByName || "Không rõ người thay đổi"}</td><td><time dateTime={item.changedAtUtc}>{academicTime(item.changedAtUtc)}</time></td>
                 </tr>)}</tbody>
             </table></DataTable>
             <Pager data={history.data} change={setPage} label="Phân trang lịch sử phiên bản" />
@@ -346,7 +385,7 @@ function ReplayAudit({ row }: { row: AttendanceRow }) {
             try {
                 const result = await replayAttendance(row.id, { revision: Number(revision), reason });
                 if (!alive.current || generation !== getSessionGeneration()) return;
-                setNotice(`Đã phát lại phiên bản ${result.revision} qua bus nội bộ. Mã lần thử: ${result.attemptId}.`);
+                setNotice(`Đã phát lại phiên bản ${result.revision} qua bus nội bộ.`);
                 setReason(""); audit.retry();
             } catch (failure) {
                 if (alive.current && generation === getSessionGeneration()) setError(failure);
@@ -374,7 +413,7 @@ function ReplayAudit({ row }: { row: AttendanceRow }) {
             <DataTable label="Nhật ký phát lại"><table className="academic-data-table"><caption>Các lần thử khôi phục sự kiện</caption>
                 <thead><tr><th scope="col">Phiên bản / trạng thái</th><th scope="col">Lý do / người yêu cầu</th><th scope="col">Yêu cầu (UTC+7)</th><th scope="col">Hoàn tất (UTC+7)</th></tr></thead>
                 <tbody>{audit.data.items.map(item => <tr key={item.id}><th scope="row">v{item.revision} · {({ Pending: "Đang chờ", Failed: "Thất bại", Dispatched: "Đã phát qua bus nội bộ" })[item.dispatchStatus]}</th>
-                    <td>{item.reason}<br /><span className="small">{item.requestedBy}</span></td><td>{academicTime(item.requestedAtUtc)}</td><td>{item.completedAtUtc ? academicTime(item.completedAtUtc) : "Chưa xác nhận hoàn tất"}</td>
+                    <td>{item.reason}<br /><span className="small">{item.requestedByName || "Không rõ người yêu cầu"}</span></td><td>{academicTime(item.requestedAtUtc)}</td><td>{item.completedAtUtc ? academicTime(item.completedAtUtc) : "Chưa xác nhận hoàn tất"}</td>
                 </tr>)}</tbody>
             </table></DataTable>
             <Pager data={audit.data} change={setPage} label="Phân trang nhật ký phát lại" />

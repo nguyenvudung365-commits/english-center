@@ -1,3 +1,4 @@
+import { SearchableSelect } from "./searchable-select";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, Eye, EyeOff, ShieldCheck, Upload, UserPlus, UserRound } from "lucide-react";
 import { api, ApiError, getSession, identity } from "./api";
@@ -322,9 +323,10 @@ export function AccountCreate({ staffOnly = false, onCreated }: { staffOnly?: bo
                     <fieldset className="form-stack" disabled={busy}>
                         <legend className="sr-only">Thông tin tài khoản mới</legend>
                         {!staffOnly && <label htmlFor="create-role">Vai trò
-                            <select id="create-role" value={role} onChange={(event) => setRole(event.target.value as "Student" | "Teacher")} {...errorAttributes(error, "role", prefix)}><option value="Student">Học viên</option><option value="Teacher">Giáo viên</option></select>
+                            <SearchableSelect id="create-role" value={role} onChange={(event) => setRole(event.target.value as "Student" | "Teacher")} {...errorAttributes(error, "role", prefix)}><option value="Student">Học viên</option><option value="Teacher">Giáo viên</option></SearchableSelect>
                             <InlineError error={error} field="role" prefix={prefix} />
                         </label>}
+                        {!staffOnly && role === "Student" && <p className="small muted">Mã học viên do hệ thống tự sinh và sẽ hiển thị sau khi tạo thành công.</p>}
                         <label htmlFor="create-fullName">Họ và tên
                             <input ref={nameInput} id="create-fullName" required maxLength={200} autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} {...errorAttributes(error, "fullName", prefix)} />
                             <InlineError error={error} field="fullName" prefix={prefix} />
