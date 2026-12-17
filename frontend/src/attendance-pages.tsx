@@ -5,7 +5,7 @@ import { ApiError, getSession, getSessionGeneration, identity, type Role } from 
 import { canManageAcademic, listClasses, type ClassDetail } from "./academic";
 import { useRead } from "./academic-pages";
 import {
-    attendanceStatuses, getAttendanceSummary, listAttendance, listAttendanceHistory, listAttendanceReplays,
+    attendanceStatuses, getAttendanceChoices, getAttendanceSummary, listAttendance, listAttendanceHistory, listAttendanceReplays,
     listSessionAttendance, recordAttendance, replayAttendance,
     type AttendanceRow, type AttendanceSessionInfo, type AttendanceStatus, type Page, type RosterItem, type Summary, type SummaryQuery,
 } from "./attendance";
@@ -25,21 +25,6 @@ export const attendanceSessionLabel = (session?: AttendanceSessionInfo | null) =
     : "Thông tin buổi học không còn khả dụng";
 export const attendanceClassLabel = (session?: AttendanceSessionInfo | null) => session
     ? `${session.classCode} · ${session.className}` : "Thông tin lớp không còn khả dụng";
-
-async function attendanceChoices(classId: string, role: Role): Promise<AttendanceRow[]> {
-    if (role === "Teacher" && !classId) return [];
-    const generation = getSessionGeneration();
-    const rows = new Map<string, AttendanceRow>();
-    for (let page = 1; ; page++) {
-        const result = await listAttendance({ ...(classId ? { classId } : {}), page, pageSize: 100 });
-        if (generation !== getSessionGeneration()) throw new ApiError(401, "Phiên đã thay đổi.");
-        if (result.page !== page || result.pageSize !== 100 || !Number.isSafeInteger(result.total) || result.total < 0)
-            throw new ApiError(0, "Phản hồi phân trang điểm danh không hợp lệ.");
-        result.items.forEach(row => rows.set(row.id, row));
-        if (page * result.pageSize >= result.total) return [...rows.values()];
-        if (!result.items.length) throw new ApiError(0, "Danh sách điểm danh thay đổi trong khi tải. Vui lòng tải lại.");
-    }
-}
 
 export async function allVisibleClasses(): Promise<ClassDetail[]> {
     const generation = getSessionGeneration();
@@ -160,19 +145,18 @@ function AttendanceRecords({ role, sessionId, classId }: { role: Role; sessionId
     const [draftSession, setDraftSession] = useState(filterSession);
     const [draftStudent, setDraftStudent] = useState(filterStudent);
     const classes = useRead(allVisibleClasses);
-    const loadChoices = useCallback(() => attendanceChoices(draftClass, role), [draftClass, role]);
+    const loadChoices = useCallback(() => role === "Teacher" && !draftClass
+        ? Promise.resolve(null) : getAttendanceChoices(draftClass), [draftClass, role]);
     const choices = useRead(loadChoices);
     const classOptions = new Map(classes.data?.map(item => [item.id, `${item.code} · ${item.name}`]));
     const sessionOptions = new Map<string, string>();
     const studentOptions = new Map<string, string>();
-    for (const row of choices.data ?? []) {
-        if (row.session) {
-            classOptions.set(row.classId, attendanceClassLabel(row.session));
-            sessionOptions.set(row.sessionId, `${attendanceClassLabel(row.session)} · ${attendanceSessionLabel(row.session)}`);
-        }
-        if (row.studentName || row.studentCode)
-            studentOptions.set(row.studentId, [row.studentName, row.studentCode].filter(Boolean).join(" · "));
+    for (const row of choices.data?.sessions ?? []) {
+        classOptions.set(row.classId, attendanceClassLabel(row.session));
+        sessionOptions.set(row.sessionId, `${attendanceClassLabel(row.session)} · ${attendanceSessionLabel(row.session)}`);
     }
+    for (const student of choices.data?.students ?? [])
+        studentOptions.set(student.studentId, [student.fullName, student.studentCode].filter(Boolean).join(" · "));
     const query = useMemo<SummaryQuery>(() => ({
         ...(classId ? { classId } : {}), ...(filterSession ? { sessionId: filterSession } : {}),
         ...(filterStudent ? { studentId: filterStudent } : {}), ...(status ? { status: status as AttendanceStatus } : {}),
@@ -369,7 +353,7 @@ function AttendanceHistory({ row, manager }: { row: AttendanceRow; manager: bool
                 <thead><tr><th scope="col">Phiên bản</th><th scope="col">Trước</th><th scope="col">Sau</th><th scope="col">Người thay đổi</th><th scope="col">Thời điểm (UTC+7)</th></tr></thead>
                 <tbody>{history.data.items.map(item => <tr key={item.revision}><th scope="row">{item.revision}</th>
                     <td>{item.previousStatus === null ? "Chưa ghi nhận" : attendanceLabels[item.previousStatus as AttendanceStatus] ?? item.previousStatus}</td>
-                    <td>{attendanceLabels[item.status]}</td><td>{item.changedBy}</td><td><time dateTime={item.changedAtUtc}>{academicTime(item.changedAtUtc)}</time></td>
+                    <td>{attendanceLabels[item.status]}</td><td>{item.changedByName || "Không rõ người thay đổi"}</td><td><time dateTime={item.changedAtUtc}>{academicTime(item.changedAtUtc)}</time></td>
                 </tr>)}</tbody>
             </table></DataTable>
             <Pager data={history.data} change={setPage} label="Phân trang lịch sử phiên bản" />
@@ -401,7 +385,7 @@ function ReplayAudit({ row }: { row: AttendanceRow }) {
             try {
                 const result = await replayAttendance(row.id, { revision: Number(revision), reason });
                 if (!alive.current || generation !== getSessionGeneration()) return;
-                setNotice(`Đã phát lại phiên bản ${result.revision} qua bus nội bộ. Mã lần thử: ${result.attemptId}.`);
+                setNotice(`Đã phát lại phiên bản ${result.revision} qua bus nội bộ.`);
                 setReason(""); audit.retry();
             } catch (failure) {
                 if (alive.current && generation === getSessionGeneration()) setError(failure);
@@ -429,7 +413,7 @@ function ReplayAudit({ row }: { row: AttendanceRow }) {
             <DataTable label="Nhật ký phát lại"><table className="academic-data-table"><caption>Các lần thử khôi phục sự kiện</caption>
                 <thead><tr><th scope="col">Phiên bản / trạng thái</th><th scope="col">Lý do / người yêu cầu</th><th scope="col">Yêu cầu (UTC+7)</th><th scope="col">Hoàn tất (UTC+7)</th></tr></thead>
                 <tbody>{audit.data.items.map(item => <tr key={item.id}><th scope="row">v{item.revision} · {({ Pending: "Đang chờ", Failed: "Thất bại", Dispatched: "Đã phát qua bus nội bộ" })[item.dispatchStatus]}</th>
-                    <td>{item.reason}<br /><span className="small">{item.requestedBy}</span></td><td>{academicTime(item.requestedAtUtc)}</td><td>{item.completedAtUtc ? academicTime(item.completedAtUtc) : "Chưa xác nhận hoàn tất"}</td>
+                    <td>{item.reason}<br /><span className="small">{item.requestedByName || "Không rõ người yêu cầu"}</span></td><td>{academicTime(item.requestedAtUtc)}</td><td>{item.completedAtUtc ? academicTime(item.completedAtUtc) : "Chưa xác nhận hoàn tất"}</td>
                 </tr>)}</tbody>
             </table></DataTable>
             <Pager data={audit.data} change={setPage} label="Phân trang nhật ký phát lại" />

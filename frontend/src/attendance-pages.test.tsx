@@ -25,7 +25,7 @@ afterEach(() => { setSession(null); vi.mocked(useRead).mockReset(); });
 it("shows names and session details instead of GUID text in attendance records and filters", () => {
     vi.mocked(useRead)
         .mockReturnValueOnce(read([])).mockReturnValueOnce(read([])) // session picker
-        .mockReturnValueOnce(read([])).mockReturnValueOnce(read([row])) // named filter choices
+        .mockReturnValueOnce(read([])).mockReturnValueOnce(read({ sessions: [row], students: [{ studentId, fullName: row.studentName, studentCode: row.studentCode }] }))
         .mockReturnValueOnce(read({ items: [row], page: 1, pageSize: 20, total: 1 }))
         .mockReturnValueOnce(read(null));
     const html = render("Staff");

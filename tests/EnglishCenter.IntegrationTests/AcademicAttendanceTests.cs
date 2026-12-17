@@ -39,6 +39,11 @@ public sealed class AcademicAttendanceTests : IAsyncLifetime
         var history = await fixture.ReadAsync($"/api/academic/attendance/{first.GetProperty("id").GetGuid()}/history");
         Assert.Equal(6, history.GetProperty("total").GetInt32());
         var rows = history.GetProperty("items").EnumerateArray().ToArray();
+        Assert.All(rows, row => Assert.False(string.IsNullOrWhiteSpace(row.GetProperty("changedByName").GetString())));
+        var options = await fixture.ReadAsync($"/api/academic/attendance/choices?classId={fixture.Host.Second}");
+        Assert.Equal(first.GetProperty("sessionId").GetGuid(), Assert.Single(options.GetProperty("sessions").EnumerateArray()).GetProperty("sessionId").GetGuid());
+        Assert.Equal(first.GetProperty("studentId").GetGuid(), Assert.Single(options.GetProperty("students").EnumerateArray()).GetProperty("studentId").GetGuid());
+        Assert.Equal(HttpStatusCode.BadRequest, (await fixture.Client.GetAsync("/api/academic/attendance/choices")).StatusCode);
         Assert.Equal(new[] { 6, 5, 4, 3, 2, 1 }, rows.Select(x => x.GetProperty("revision").GetInt32()));
         Assert.Equal(JsonValueKind.Null, rows[^1].GetProperty("previousStatus").ValueKind);
         Assert.Equal("LateOver20Min", rows[0].GetProperty("previousStatus").GetString());

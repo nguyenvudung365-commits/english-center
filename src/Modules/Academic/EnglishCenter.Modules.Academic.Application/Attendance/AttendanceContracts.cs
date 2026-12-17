@@ -25,7 +25,10 @@ public sealed record AttendanceRow(Guid Id, Guid SessionId, Guid ClassId, Guid S
     public string? StudentCode { get; init; }
 }
 public sealed record AttendanceRevisionResponse(Guid AttendanceId, int Revision, string? PreviousStatus, string Status,
-    Guid ChangedBy, DateTimeOffset ChangedAtUtc);
+    Guid ChangedBy, DateTimeOffset ChangedAtUtc, string? ChangedByName);
+public sealed record SessionChoice(Guid SessionId, Guid ClassId, AttendanceSessionInfo Session);
+public sealed record StudentChoice(Guid StudentId, string FullName, string? StudentCode);
+public sealed record AttendanceChoices(IReadOnlyList<SessionChoice> Sessions, IReadOnlyList<StudentChoice> Students);
 public sealed record StatusCounts(int Present, int AbsentUnexcused, int AbsentExcused, int Late, int LateOver20Min, int LeftEarly);
 public sealed record StatusPercents(int Present, int AbsentUnexcused, int AbsentExcused, int Late, int LateOver20Min, int LeftEarly);
 public sealed record Summary(int RecordedCount, StatusCounts Counts, StatusPercents Percentages,
@@ -55,5 +58,5 @@ public sealed record RosterPage(Guid SessionId, Guid ClassId, DateTimeOffset AsO
     public AttendanceSessionInfo? Session { get; init; }
 }
 public sealed record ReplayAttempt(Guid Id, Guid AttendanceId, int Revision, Guid RequestedBy, DateTimeOffset RequestedAtUtc,
-    string Reason, string DispatchStatus, DateTimeOffset? CompletedAtUtc);
+    string Reason, string DispatchStatus, DateTimeOffset? CompletedAtUtc, string? RequestedByName);
 public sealed record ReplayDispatchResponse(Guid AttemptId, Guid AttendanceId, int Revision, string DispatchStatus);

@@ -39,7 +39,7 @@ public sealed class AttendanceServiceTests
     }
 
     private AttendanceService Service => new(store, store, classes, policy.Access, policy, policy, directory, directory,
-        bus, new FixedClock(new(now)), NullLogger<AttendanceService>.Instance);
+        directory, bus, new FixedClock(new(now)), NullLogger<AttendanceService>.Instance);
 
     [Fact]
     public async Task CommitThenDispatchFailureKeepsSourceAndNoOpNeverPublishes()
@@ -149,8 +149,10 @@ public sealed class AttendanceServiceTests
         Assert.Single(bus.Events);
     }
 
-    private sealed class AttendanceDirectory : IEnrollmentRoster, IStudentDisplayDirectory
+    private sealed class AttendanceDirectory : IEnrollmentRoster, IStudentDisplayDirectory, IUserDisplayDirectory
     {
+        public Task<IReadOnlyDictionary<Guid, string>> FindNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, string>>(ids.ToDictionary(id => id, _ => "Teacher"));
         internal List<Guid> Ids { get; } = [];
         public Task<IReadOnlyList<Guid>> GetActiveStudentIdsAsync(Guid classId, CancellationToken ct) => Task.FromResult<IReadOnlyList<Guid>>(Ids);
         public Task<IReadOnlyList<StudentDisplay>> FindActiveAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
@@ -179,6 +181,11 @@ public sealed class AttendanceServiceTests
         internal List<AttendanceRevision> Sources { get; } = [];
         internal List<AttendanceReplayAttempt> Attempts { get; } = [];
         internal AttendanceFilter? LastFilter;
+        public Task<Guid[]> StudentIdsAsync(AttendanceFilter filter, CancellationToken ct) =>
+            Task.FromResult<Guid[]>(Row is null ? [] : [Row.StudentId]);
+        public Task<IReadOnlyList<SessionChoice>> SessionsAsync(AttendanceFilter filter, Guid[]? ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<SessionChoice>>(ids is not null && !ids.Contains(Session.Id) ? [] :
+                [new(Session.Id, Session.ClassId, new("ATT", "Attendance", Session.Unit, Session.Lesson, Session.StartsAtUtc, Session.EndsAtUtc))]);
         public Task<AttendanceEntity?> FindAsync(Guid id, CancellationToken ct) => Task.FromResult(Row?.Id == id ? Row : null);
         Task<Session?> ISessionStore.FindAsync(Guid id, CancellationToken ct) => Task.FromResult<Session?>(id == Session.Id ? Session : null);
         public Task<IReadOnlyList<AttendanceEntity>> ForSessionAsync(Guid sessionId, CancellationToken ct) => Task.FromResult<IReadOnlyList<AttendanceEntity>>(Row is null ? [] : [Row]);

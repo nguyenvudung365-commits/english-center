@@ -16,7 +16,7 @@ namespace EnglishCenter.Modules.Academic.Application.Attendance;
 
 public sealed class AttendanceService(IAttendanceStore store, ISessionStore sessions, IAcademicStore classes,
     ClassAccess access, ICurrentUser current, IEnrollmentAccess enrollment, IEnrollmentRoster roster,
-    IStudentDisplayDirectory displays, IEventBus events, TimeProvider clock, ILogger<AttendanceService> logger)
+    IStudentDisplayDirectory displays, IUserDisplayDirectory users, IEventBus events, TimeProvider clock, ILogger<AttendanceService> logger)
 {
     public async Task<AttendanceRow> RecordAsync(Guid sessionId, Guid studentId, RecordAttendanceRequest request, CancellationToken ct)
     {
@@ -91,25 +91,19 @@ public sealed class AttendanceService(IAttendanceStore store, ISessionStore sess
         // after enrollment ends without needing access to a current class or peer roster.
         var names = (await displays.FindActiveAsync(result.Items.Select(x => x.StudentId).Distinct().ToArray(), ct))
             .ToDictionary(x => x.StudentId);
-        var classCache = new Dictionary<Guid, Class?>();
-        var sessionCache = new Dictionary<Guid, AttendanceSessionInfo?>();
-        var rows = new List<AttendanceRow>();
-        foreach (var row in result.Items)
-        {
-            if (!sessionCache.TryGetValue(row.SessionId, out var info))
-            {
-                var session = await sessions.FindAsync(row.SessionId, ct);
-                if (!classCache.TryGetValue(row.ClassId, out var item))
-                {
-                    item = await classes.FindClassAsync(row.ClassId, ct);
-                    classCache[row.ClassId] = item;
-                }
-                info = session is not null && item is not null ? SessionInfo(session, item) : null;
-                sessionCache[row.SessionId] = info;
-            }
-            rows.Add(Row(row, info, names.GetValueOrDefault(row.StudentId)));
-        }
+        var sessionIds = result.Items.Select(x => x.SessionId).Distinct().ToArray();
+        var details = (await store.SessionsAsync(filter, sessionIds, ct)).ToDictionary(x => x.SessionId, x => x.Session);
+        var rows = result.Items.Select(row => Row(row, details.GetValueOrDefault(row.SessionId), names.GetValueOrDefault(row.StudentId))).ToArray();
         return new(rows, result.PageNumber, result.PageSize, result.Total);
+    }
+
+    public async Task<AttendanceChoices> ChoicesAsync(Guid? classId, CancellationToken ct)
+    {
+        var filter = await ScopeAsync(new(ClassId: classId), ct);
+        var options = await store.SessionsAsync(filter, null, ct);
+        if (current.Role == Roles.Student) return new(options, []);
+        var students = await displays.FindActiveAsync(await store.StudentIdsAsync(filter, ct), ct);
+        return new(options, students.Select(x => new StudentChoice(x.StudentId, x.FullName, x.StudentCode)).ToArray());
     }
 
     public async Task<Summary> SummaryAsync(SummaryQuery query, CancellationToken ct) =>
@@ -152,8 +146,9 @@ public sealed class AttendanceService(IAttendanceStore store, ISessionStore sess
     {
         await RequireRowAsync(id, ct); page.Validate();
         var result = await store.HistoryAsync(id, page, ct);
+        var names = await users.FindNamesAsync(result.Items.Select(x => x.ChangedBy).Distinct().ToArray(), ct);
         return new(result.Items.Select(x => new AttendanceRevisionResponse(x.AttendanceId, x.Revision, x.PreviousStatus?.ToString(),
-            x.Status.ToString(), x.ChangedBy, Utc(x.ChangedAtUtc))).ToArray(), result.PageNumber, result.PageSize, result.Total);
+            x.Status.ToString(), x.ChangedBy, Utc(x.ChangedAtUtc), names.GetValueOrDefault(x.ChangedBy))).ToArray(), result.PageNumber, result.PageSize, result.Total);
     }
 
     private async Task RequireRowAsync(Guid id, CancellationToken ct)
@@ -196,8 +191,10 @@ public sealed class AttendanceService(IAttendanceStore store, ISessionStore sess
         await access.RequireManagerAsync(ct); Id(id); page.Validate();
         if (await store.FindAsync(id, ct) is null) throw Missing("Attendance");
         var result = await store.ReplaysAsync(id, page, ct);
+        var names = await users.FindNamesAsync(result.Items.Select(x => x.RequestedBy).Distinct().ToArray(), ct);
         return new(result.Items.Select(x => new ReplayAttempt(x.Id, x.AttendanceId, x.Revision, x.RequestedBy, Utc(x.RequestedAtUtc),
-            x.Reason, x.DispatchStatus.ToString(), x.CompletedAtUtc is { } completed ? Utc(completed) : null)).ToArray(), result.PageNumber, result.PageSize, result.Total);
+            x.Reason, x.DispatchStatus.ToString(), x.CompletedAtUtc is { } completed ? Utc(completed) : null,
+            names.GetValueOrDefault(x.RequestedBy))).ToArray(), result.PageNumber, result.PageSize, result.Total);
     }
 
     private Task PublishAsync(AttendanceRevision source, CancellationToken ct) => events.PublishAsync(

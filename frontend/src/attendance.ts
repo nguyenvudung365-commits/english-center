@@ -15,7 +15,7 @@ export type AttendanceRow = {
 };
 export type AttendanceRevision = {
     attendanceId: string; revision: number; previousStatus: string | null; status: AttendanceStatus;
-    changedBy: string; changedAtUtc: string;
+    changedBy: string; changedByName?: string | null; changedAtUtc: string;
 };
 export type StatusCounts = { present: number; absentUnexcused: number; absentExcused: number; late: number; lateOver20Min: number; leftEarly: number };
 export type StatusPercents = StatusCounts;
@@ -25,6 +25,7 @@ export type AttendanceQuery = SummaryQuery & PageQuery;
 export type RosterItem = { studentId: string; fullName: string | null; studentCode: string | null; isActive: boolean; attendance: AttendanceRow | null };
 export type RosterPage = Page<RosterItem> & { sessionId: string; classId: string; session?: AttendanceSessionInfo | null; asOfUtc: string; canWrite: boolean; writeClosesAtUtc: string };
 export type ReplayAttempt = {
+    requestedByName?: string | null;
     id: string; attendanceId: string; revision: number; requestedBy: string; requestedAtUtc: string; reason: string;
     dispatchStatus: "Pending" | "Dispatched" | "Failed"; completedAtUtc: string | null;
 };
@@ -66,6 +67,13 @@ export async function recordAttendance(sessionId: string, studentId: string, bod
     return api<AttendanceRow>(`/academic/sessions/${sessionId}/attendance/${studentId}`, {
         method: "PUT", body: JSON.stringify({ status: body.status, expectedRevision: body.expectedRevision }),
     });
+}
+export async function getAttendanceChoices(classId: string) {
+    const query = classId ? `?${filters({ classId })}` : "";
+    return api<{
+        sessions: { sessionId: string; classId: string; session: AttendanceSessionInfo }[];
+        students: { studentId: string; fullName: string; studentCode: string | null }[];
+    }>(`/academic/attendance/choices${query}`);
 }
 export async function listAttendance(query: AttendanceQuery = {}): Promise<Page<AttendanceRow>> {
     return api<Page<AttendanceRow>>(`/academic/attendance?${filters(query, pagination(query))}`);

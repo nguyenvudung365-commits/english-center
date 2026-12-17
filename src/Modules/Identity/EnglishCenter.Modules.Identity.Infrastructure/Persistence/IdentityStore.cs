@@ -1,4 +1,5 @@
 using EnglishCenter.Modules.Identity.Application.Authentication;
+using EnglishCenter.BuildingBlocks.Security;
 using EnglishCenter.Modules.Identity.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -10,6 +11,11 @@ internal sealed class IdentityStore(IdentityDbContext db) : IIdentityStore
     public Task<User?> FindByEmailAsync(string email, CancellationToken ct) =>
         db.Users.SingleOrDefaultAsync(x => x.NormalizedEmail == email, ct);
     public Task<User?> FindUserAsync(Guid id, CancellationToken ct) => db.Users.SingleOrDefaultAsync(x => x.Id == id, ct);
+    public async Task<IReadOnlyList<(Guid Id, string Name, string? Code)>> ActiveStudentsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        ids.Count == 0 ? [] : await db.Users.AsNoTracking()
+            .Where(x => ids.Contains(x.Id) && x.Role == Roles.Student && !x.IsLocked)
+            .OrderBy(x => x.FullName).ThenBy(x => x.Id)
+            .Select(x => new ValueTuple<Guid, string, string?>(x.Id, x.FullName, x.StudentCode)).ToArrayAsync(ct);
     public Task<bool> IsActiveInRoleAsync(Guid id, string? expectedRole, CancellationToken ct) =>
         db.Users.AnyAsync(x => x.Id == id && !x.IsLocked && x.Role == expectedRole, ct);
     public async Task<IReadOnlyDictionary<Guid, string>> FullNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
