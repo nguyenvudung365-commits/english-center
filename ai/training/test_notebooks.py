@@ -13,13 +13,28 @@ def cells(name):
 
 class NotebookTests(unittest.TestCase):
     def test_standalone(self):
-        for name in ("pronunciation-multitask", "grammar-classification", "grammar-pipeline-evaluation"):
+        for name in ("pronunciation-multitask", "grammar-classification", "grammar-pipeline-evaluation",
+                     "grammar-edit-aware"):
             source = cells(name)
             for key, cell in source.items():
                 if key != "install":
                     compile(cell, key, "exec")
             self.assertIn("SMOKE = False", source["config"])
             self.assertNotIn("results 2", str(source))
+
+    def test_edit_weights_and_split(self):
+        source = cells("grammar-edit-aware")
+        scope = {"EDIT_WEIGHT": 2.0}
+        exec(source["alignment"], scope)  # noqa: S102 - local notebook under test
+        weights = scope["edit_weights"]
+        self.assertEqual(weights([3, 4], [3, 4, 1]), [1, 1, 1])
+        self.assertEqual(weights([3, 4], [3, 7, 1]), [1, 2, 1])
+        self.assertEqual(weights([3], [3, 7, 1]), [1, 2, 1])
+        self.assertEqual(weights([3, 4], [4, 1]), [2, 1])
+        self.assertEqual(weights([3, 4], [3, 1]), [1, 2])
+        old = json.loads((ROOT / "baseline/kaggle-grammar-finetune.ipynb").read_text(encoding="utf-8"))
+        dataset = next(c for c in old["cells"] if c["id"] == "datasets")
+        self.assertEqual(source["datasets"], "".join(dataset["source"]))
 
     def test_multitask_preserves_protocol(self):
         source = cells("pronunciation-multitask")
