@@ -1,3 +1,19 @@
+## Python, dữ liệu và trọng số thí nghiệm
+__pycache__/
+.pytest_cache/
+.coverage
+.ruff_cache/
+.venv/
+.ipynb_checkpoints/
+ai/results*/
+ai/models/
+ai/data/
+*.safetensors
+*.pt
+*.pth
+ai/**/*.zip
+ai/**/*.tar.gz
+
 ## .NET / Visual Studio
 [Bb]in/
 [Oo]bj/

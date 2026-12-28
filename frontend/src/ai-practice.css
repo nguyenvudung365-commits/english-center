@@ -1,0 +1,49 @@
+.ai-modes, .ai-source, .ai-sample, .ai-feedback dl div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.ai-modes { margin-bottom: 20px; }
+.panel.ai-workshop {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    padding: 0;
+    overflow-wrap: anywhere;
+}
+.ai-workshop button:disabled { cursor: not-allowed; }
+.ai-workshop h2, .ai-workshop h3, .ai-workshop .academic-form { margin: 0; }
+.ai-input, .ai-feedback { padding: clamp(20px, 3vw, 36px); min-width: 0; }
+.ai-input > * { margin: 0; }
+.ai-input > * + *, .ai-input > form.academic-form { margin-top: 16px; }
+.ai-sample, .ai-feedback dl div { justify-content: space-between; }
+.ai-quote {
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    line-height: 1.45;
+    color: var(--primary);
+    padding: 0 0 22px;
+    border-bottom: 1px solid var(--border);
+}
+.ai-source label { position: relative; margin: 0; cursor: pointer; font-size: inherit; }
+.ai-source label:has(:focus-visible) { outline: 3px solid #0284c7; outline-offset: 4px; }
+.ai-source label:has(:disabled) { opacity: 0.65; cursor: not-allowed; }
+.ai-input audio { display: block; width: 100%; }
+.ai-input .ai-stop, .ai-input .ai-stop:hover { background: #b91c1c; }
+.ai-feedback { border-radius: 0 12px 12px 0; background: #f0f9ff; }
+.ai-feedback h2 { color: #075985; margin-bottom: 20px; }
+.ai-feedback h3 { font-size: 0.9rem; color: #075985; }
+.ai-feedback p[lang] { white-space: pre-wrap; font-size: 1.1rem; color: var(--primary); }
+.ai-feedback p:last-child { margin-bottom: 0; }
+.ai-feedback dl div { padding-block: 12px; border-bottom: 1px solid #bae6fd; }
+.ai-feedback dt { font-size: 0.9rem; color: #475569; }
+.ai-feedback dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 1050px) {
+    .panel.ai-workshop { grid-template-columns: minmax(0, 1fr); }
+    .ai-feedback { border-radius: 0 0 12px 12px; }
+}
+@media (max-width: 600px) {
+    .ai-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .ai-modes button { flex-direction: column; gap: 6px; padding: 10px 6px; font-size: 0.85rem; text-wrap: balance; }
+    .ai-source > * { flex: 1 1 100%; }
+    .ai-input .primary { width: 100%; }
+}

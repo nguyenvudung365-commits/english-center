@@ -223,8 +223,8 @@ async function authenticatedRequest<T>(path: string, init: RequestInit,
     return value;
 }
 
-export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-    return authenticatedRequest(path, init, response<T>);
+export function api<T>(path: string, init: RequestInit = {}, timeoutMs?: number): Promise<T> {
+    return authenticatedRequest(path, init, response<T>, timeoutMs);
 }
 
 export function apiBlob(path: string, signal: AbortSignal) {

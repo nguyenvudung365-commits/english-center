@@ -1,0 +1,41 @@
+{
+  "smoke": false,
+  "encoder": "microsoft/wavlm-base-plus",
+  "revision": "4c66d4806a428f2e922ccfa1a962776e232d487b",
+  "base_files_sha256": {
+    "config.json": "fea6df1c2700a3954fc07e70588aecc9055eeb28db2ff57151a2db0d19180ed4",
+    "preprocessor_config.json": "99272fe8ccfab114b68b478681ea47ee3a1ce62bb788cb92dd6e4f69fb1f1da2",
+    "pytorch_model.bin": "3bb273a6ace99408b50cfc81afdbb7ef2de02da2eab0234e18db608ce692fe51"
+  },
+  "dataset_sha256": "87054ed0ad25276d0301df3d132470c3d2ee84c1aa5f70d7d9dd4cfe046b6a30",
+  "label": "sentence accuracy 0\u201310",
+  "seed": 762,
+  "fit": 2000,
+  "dev": 500,
+  "test": 2500,
+  "selected_epoch": 2,
+  "max_epochs": 10,
+  "best_dev_mae": 0.8087107560634613,
+  "unfreeze_last_blocks": 2,
+  "accumulation": 8,
+  "loss": "Smooth L1 on labels divided by 10 (beta=0.1)",
+  "optimizer": "AdamW",
+  "encoder_lr": 2e-05,
+  "head_lr": 0.0003,
+  "weight_decay": 0.01,
+  "device": "cuda",
+  "weights_sha256": "526769b0a36b2f2a7b9d0e7b250b8a0e1a3a6d6924a89b50c7c61ff4230d494e",
+  "metrics": {
+    "fine_tuned_wavlm": {
+      "mae": 0.8083748821973801,
+      "pearson": 0.6752819358658911,
+      "spearman": 0.6775906027994363
+    }
+  },
+  "packages": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.22.2",
+    "scipy": "1.16.3",
+    "numpy": "2.1.3"
+  }
+}

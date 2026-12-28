@@ -21,6 +21,8 @@
 
 English Center quản lý tài khoản, lớp học, lịch học, ghi danh, điểm danh, bài tập, học phí và thông báo. Giao diện phân quyền theo bốn vai trò: **Admin**, **Giáo vụ** (`Staff`), **Giáo viên** (`Teacher`) và **Học viên** (`Student`).
 
+**Luyện tập AI** dành cho học viên tại `/ai-practice`: nhập câu, kiểm tra lại bản chép lời trước khi sửa ngữ pháp hoặc nhận ước tính phát âm cả câu. Kết quả chỉ hiển thị trong phiên. Xem [cấu hình dịch vụ Python](ai/service/README.md) và [thí nghiệm Kaggle](ai/training/README.md). Dịch vụ này là tùy chọn; API trả `503` khi chưa cấu hình khóa.
+
 Dự án sử dụng **một ứng dụng triển khai, nhiều module nghiệp vụ**. Mỗi module có ranh giới dữ liệu và các tầng riêng, giúp các thành viên phát triển song song mà vẫn giữ khả năng kiểm thử và tích hợp.
 
 ## Demo đồ án
