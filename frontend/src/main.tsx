@@ -21,6 +21,7 @@ import {
 } from "react-router-dom";
 import {
     ArrowRight,
+    AudioLines,
     BookOpen,
     Bell,
     CalendarDays,
@@ -69,6 +70,7 @@ import {
 import { ErrorMessage, PageHeading, Unavailable } from "./ui";
 import { Assignments, AssignmentDetails, Enrollments } from "./assignment-pages";
 import { PracticeDetails, PracticePage } from "./practice-pages";
+import { AiPracticePage } from "./ai-practice-page";
 import { AccountCreate, ProfilePanel, TeacherAdministration } from "./identity-pages";
 import { getProfile, type Profile } from "./identity";
 import { StaffAdministration, StudentAdministration } from "./student-administration";
@@ -481,6 +483,7 @@ function navigation(role: Role) {
         { to: "/materials", label: "Tài liệu lớp", icon: BookOpen },
         { to: "/assignments", label: "Bài tập", icon: BookOpen },
         { to: "/practice", label: "Luyện tập", icon: NotebookPen },
+        ...(role === "Student" ? [{ to: "/ai-practice", label: "Luyện tập AI", icon: AudioLines }] : []),
     ];
     return [
         ...commonLinks.slice(0, 2),
@@ -491,7 +494,7 @@ function navigation(role: Role) {
         .filter((link) => role !== "Teacher" || !hiddenFromTeacher.includes(link.to));
 }
 const navigationGroups = [
-    { key: "learning", label: "Dạy và học", paths: ["/classes", "/schedule", "/attendance", "/materials", "/assignments", "/practice", "/progress"] },
+    { key: "learning", label: "Dạy và học", paths: ["/classes", "/schedule", "/attendance", "/materials", "/assignments", "/practice", "/ai-practice", "/progress"] },
     { key: "operations", label: "Giáo vụ và học phí", paths: ["/students", "/placement-tests", "/enrollment", "/invoices", "/warnings", "/statistics", "/courses", "/teachers", "/users/new"] },
     { key: "services", label: "Thông báo và hỗ trợ", paths: ["/notifications", "/feedback", "/faq", "/account"] },
     { key: "admin", label: "Quản trị hệ thống", paths: ["/users/teachers", "/users/staff", "/faq/manage"] },
@@ -891,6 +894,7 @@ function App() {
                         <Route path="/materials" element={<ClassMaterials />} />
                         <Route path="/assignments/:id" element={<AssignmentDetails />} />
                         <Route path="/practice" element={<PracticePage />} />
+                        <Route path="/ai-practice" element={user.role === "Student" ? <AiPracticePage /> : <Navigate to="/" replace />} />
                         <Route path="/practice/:id" element={<PracticeDetails />} />
                         <Route path="/enrollment" element={<Enrollments />} />
                         <Route path="/invoices" element={<Invoices />} />

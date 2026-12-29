@@ -1,0 +1,71 @@
+{
+  "smoke": false,
+  "n": 747,
+  "gleu_raw": {
+    "identity": 40.474,
+    "pretrained": 43.0612,
+    "fine_tuned": 43.5388
+  },
+  "gleu_normalized": {
+    "identity": 40.8766,
+    "pretrained": 59.4379,
+    "fine_tuned": 60.5334
+  },
+  "inputs_too_long": {
+    "pretrained": 0,
+    "fine_tuned": 0
+  },
+  "blank_outputs": {
+    "pretrained": 0,
+    "fine_tuned": 0
+  },
+  "fallback_policy": "Score source for blank outputs or overlength inputs",
+  "base": "Unbabel/gec-t5_small",
+  "revision": "c958d53bfbce19c87342b69fc6bcaba7303d076f",
+  "base_files_sha256": {
+    "config.json": "e8bfc0458801752c6189f00596f9f1cec18536fdf48b31b147e5fda1c9fa6fe9",
+    "pytorch_model.bin": "5767cb48bbfa86288b1bcb4db8b15d798ad72bb23e4db695f2e4394882fa7766",
+    "tokenizer.json": "d74830f08d84b043c6a9bf0c72240b701c87775f5eec5fc766e62d8d0d3b468d",
+    "tokenizer_config.json": "24477ecc3e60b640770e4860c51437de4fd3b3c3b2ca10267ccc4fad3c262c9d",
+    "special_tokens_map.json": "4720c0fddbe4c5991334f85ad7073d9bd0a294a8ba4641a2f8dab614ca825949",
+    "spiece.model": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+  },
+  "fine_tuned_sha256": "6d58d92b9b71317de189f287051e7226211ed9fb38db54e750f9bce5e2c71089",
+  "train_archive_sha256": "d5cbf68cda3da0c3af69dd672614d07287bfe996b87da0c75051d5349d76c666",
+  "jfleg_revision": "ee06ff806a208aba815ac45313f4e750a48330a5",
+  "jfleg_sha256": {
+    "test.src": "893db119162487aa7f956b65978453576919e6797cd6c1955f93b7a8b9f4bbd8",
+    "test.ref0": "875953280a3ea1dea2827337b1778c0105f0c0aa79f2517a6e0e42db5e5e170c",
+    "test.ref1": "190d3398f2765f54a39b5489d1e96c483412a656086c731f8712ad0591087d80",
+    "test.ref2": "0e3c6abe934ccd16c9dffb2fd889d6f55afc3ad13a63c1e148c720bb4e99046b",
+    "test.ref3": "19f49de6eff813b26505ecf756c20dc301aeb80696696b01ca950298f6e58441",
+    "gleu.py": "b8bf3605b3c23a899734b406855dcfd8404ec7d8aa84cdfb25114439e5af9c29"
+  },
+  "seed": 762,
+  "train_rows": 33738,
+  "dev_rows": 4376,
+  "train_config": {
+    "epochs": 6,
+    "batch": 8,
+    "accumulation": 4,
+    "lr": 5e-05,
+    "max_steps": -1
+  },
+  "train_metrics": {
+    "train_runtime": 1911.3936,
+    "train_samples_per_second": 105.906,
+    "train_steps_per_second": 1.657,
+    "total_flos": 2894810459996160.0,
+    "train_loss": 0.2517608343952834,
+    "epoch": 6.0
+  },
+  "best_dev_loss": 0.235848531126976,
+  "loss_reduction": "Mean of microbatch mean losses",
+  "packages": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.22.2",
+    "accelerate": "1.15.0",
+    "sacremoses": "0.1.1",
+    "scipy": "1.16.3"
+  }
+}

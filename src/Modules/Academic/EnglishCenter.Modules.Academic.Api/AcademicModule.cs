@@ -11,6 +11,16 @@ public static class AcademicModule
     {
         services.AddAcademicApplication();
         services.AddAcademicInfrastructure(configuration);
+        services.AddHttpClient("AiPractice", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(90);
+            client.MaxResponseContentBufferSize = 128 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseProxy = false,
+            UseCookies = false
+        }).RemoveAllLoggers();
         return services;
     }
 }
