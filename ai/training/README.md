@@ -20,6 +20,17 @@ Thư mục [baseline](baseline/) giữ notebook, lịch sử và số liệu c�
 
 Chạy `python -m unittest discover -s ai/training` từ thư mục gốc để kiểm tra cấu trúc notebook, nhãn và tách từ mà không tải mô hình.
 
+## Đối chứng trọng số loss trên GPU
+
+Mỗi cấu hình khởi tạo lại từ cùng mô hình gốc, seed 762. Chọn theo tập dev trong từng nhóm trước khi đánh giá test. Các tệp JSON chỉ chứa số liệu tổng hợp.
+
+| Thí nghiệm | Cấu hình được chọn | Dev | Test |
+| --- | --- | --- | --- |
+| [GEC-T5](kaggle-gec-loss-sweep.ipynb) · [4 cấu hình](gec-loss-sweep.json) | `gec-w15`, hệ số 1,5; bước 4.224 | Cross-entropy không trọng số 0,23403 | JFLEG: GLEU gốc 43,5201; chuẩn hóa 60,7539 |
+| [WavLM](kaggle-wavlm-loss-sweep.ipynb) · [3 cấu hình](wavlm-loss-sweep.json) | `wavlm-70`, tỷ lệ 70/15/15; epoch 2 | MAE độ chính xác 0,8090 | MAE độ chính xác 0,8062; trôi chảy 0,6370; ngữ điệu 0,6631 |
+
+So với baseline, GLEU chuẩn hóa tăng 0,2205 điểm nhưng GLEU gốc giảm 0,0187 điểm. MAE độ chính xác WavLM giảm 0,0022 trên test, tăng khoảng 0,0003 trên dev. Tỷ lệ 50/25/25 cho MAE test thấp hơn (0,8043); quy tắc chọn theo dev vẫn giữ 70/15/15. Chỉ có một seed, chưa xác lập ý nghĩa thống kê.
+
 ## Phạm vi trên web
 
 [Dịch vụ Python](../service/README.md) nạp checkpoint cục bộ được cấu hình. Bộ lọc ngữ pháp chỉ dùng trong thực nghiệm. Người học có thể sửa bản chép lời trước khi kiểm tra câu; Whisper có thể làm mất hoặc tạo thêm lỗi. WavLM chỉ nhận âm thanh, chưa xác minh nội dung câu mẫu. Điểm phát âm và gợi ý ngữ pháp không được ghi vào sổ điểm.

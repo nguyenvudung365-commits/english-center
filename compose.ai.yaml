@@ -1,0 +1,10 @@
+services:
+  api:
+    env_file: ["${AI_RUNTIME_DIR:?Set AI_RUNTIME_DIR}/api.env"]
+    volumes:
+      - "${AI_RUNTIME_DIR:?Set AI_RUNTIME_DIR}/tls/server.crt:/etc/ssl/certs/f395232a.0:ro"
+    networks: [default, practice]
+networks:
+  practice:
+    external: true
+    name: ec-practice-private

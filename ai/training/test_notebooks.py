@@ -14,13 +14,26 @@ def cells(name):
 class NotebookTests(unittest.TestCase):
     def test_standalone(self):
         for name in ("pronunciation-multitask", "grammar-classification", "grammar-pipeline-evaluation",
-                     "grammar-edit-aware"):
+                     "grammar-edit-aware", "gec-loss-sweep", "wavlm-loss-sweep"):
             source = cells(name)
             for key, cell in source.items():
                 if key != "install":
                     compile(cell, key, "exec")
             self.assertIn("SMOKE = False", source["config"])
             self.assertNotIn("results 2", str(source))
+
+    def test_loss_sweeps_select_before_test(self):
+        for name, count in (("gec-loss-sweep", 4), ("wavlm-loss-sweep", 3)):
+            with self.subTest(name=name):
+                source = cells(name)
+                self.assertIn("selected = min(dev_scores, key=dev_scores.get)", source["train"])
+                report = json.loads((ROOT / f"{name}.json").read_text(encoding="utf-8"))
+                self.assertIs(report["smoke"], False)
+                dev = report["dev"]
+                self.assertEqual(len(dev), count)
+                self.assertEqual(dev.keys(), report["weights"].keys())
+                self.assertEqual(dev.keys(), report["test"].keys())
+                self.assertEqual(report["selected"], min(dev, key=dev.get))
 
     def test_edit_weights_and_split(self):
         source = cells("grammar-edit-aware")
