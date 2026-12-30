@@ -1,0 +1,34 @@
+{
+  "smoke": false,
+  "selected": "gec-w15",
+  "dev": {
+    "gec-w20": 0.23522727191448212,
+    "gec-w10": 0.23618771135807037,
+    "gec-w15": 0.23403334617614746,
+    "gec-w30": 0.24081318080425262
+  },
+  "weights": {
+    "gec-w20": 2.0,
+    "gec-w10": 1.0,
+    "gec-w15": 1.5,
+    "gec-w30": 3.0
+  },
+  "test": {
+    "gec-w20": {
+      "gleu_raw": 43.402499999999996,
+      "gleu_normalized": 60.6977
+    },
+    "gec-w10": {
+      "gleu_raw": 43.6041,
+      "gleu_normalized": 60.574600000000004
+    },
+    "gec-w15": {
+      "gleu_raw": 43.5201,
+      "gleu_normalized": 60.7539
+    },
+    "gec-w30": {
+      "gleu_raw": 43.198100000000004,
+      "gleu_normalized": 60.6373
+    }
+  }
+}

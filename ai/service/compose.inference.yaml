@@ -1,0 +1,37 @@
+services:
+  inference:
+    image: english-center-inference:${AI_IMAGE_TAG:-local}
+    build: .
+    restart: unless-stopped
+    env_file: ["${AI_RUNTIME_DIR:?Set AI_RUNTIME_DIR}/ai.env"]
+    environment:
+      AI_GRAMMAR_MODEL: /models/grammar/model
+      AI_PRONUNCIATION_MODEL: /models/pronunciation/model
+      AI_ASR_MODEL: /models/asr/model
+    command: ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8011",
+              "--workers", "1", "--no-access-log", "--no-proxy-headers",
+              "--ssl-keyfile", "/tls/server.key", "--ssl-certfile", "/tls/server.crt"]
+    networks:
+      private:
+        aliases: [ec-inference]
+    volumes:
+      - "${AI_RUNTIME_DIR:?Set AI_RUNTIME_DIR}/models:/models:ro"
+      - "${AI_RUNTIME_DIR:?Set AI_RUNTIME_DIR}/tls:/tls:ro"
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1750m
+    memswap_limit: 2600m
+    cpus: 1.35
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,socket; ssl.create_default_context(cafile='/tls/server.crt').wrap_socket(socket.create_connection(('127.0.0.1',8011),2),server_hostname='ec-inference').close()"]
+      timeout: 5s
+      interval: 30s
+      start_period: 15s
+      retries: 3
+networks:
+  private:
+    name: ec-practice-private
+    internal: true
