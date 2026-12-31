@@ -398,12 +398,12 @@ main                         Bản ổn định
 
 | Thành viên | Phụ trách |
 |---|---|
-| Nguyễn Vũ Dũng | Identity, BuildingBlocks và tích hợp xác thực |
-| Lê Đỗ Việt Tùng | Academic |
-| Nguyễn Hồng Lịch | Enrollment, Finance và phối hợp kiểm thử tích hợp |
-| Nguyễn Lý Tiền | MediaNotification, lưu trữ và hạ tầng CI/CD |
+| Nguyễn Vũ Dũng | Identity, BuildingBlocks, xác thực và tích hợp các module. Chủ trì frontend React (FE-01 đến FE-06), tổng quan quản trị, hồ sơ học viên và tra cứu học phí. Phụ trách MediaNotification, lưu trữ MinIO/R2, thông báo, phản hồi, Docker Compose, GitHub Actions, GHCR, Jenkins và triển khai VPS. Phát triển **Luyện tập AI**: giao diện, API Academic, dịch vụ FastAPI, thử nghiệm GEC-T5 và WavLM trên Kaggle, đóng gói dịch vụ suy luận ([#46](https://github.com/nguyenvudung365-commits/english-center/pull/46), [#47](https://github.com/nguyenvudung365-commits/english-center/pull/47)). |
+| Lê Đỗ Việt Tùng | Academic: quản lý khóa học, lớp, lịch, điểm danh, tài liệu, giao bài, nộp bài và chấm điểm. Phối hợp tích hợp giao diện học tập. |
+| Nguyễn Hồng Lịch | Enrollment và Finance: ghi danh, kiểm tra đầu vào, cảnh báo, tự động tạo hóa đơn, thanh toán và kiểm thử tích hợp ([#9](https://github.com/nguyenvudung365-commits/english-center/pull/9), [#16](https://github.com/nguyenvudung365-commits/english-center/pull/16)). |
+| Nguyễn Lý Tiền | Đóng góp cấu hình Docker và CI/CD ban đầu qua [PR #6](https://github.com/nguyenvudung365-commits/english-center/pull/6). |
 
-**Nhóm 10 · Môn 608819 · Phát triển ứng dụng phía máy chủ nâng cao**
+**Nhóm 8 · Môn 608819 · Phát triển ứng dụng phía máy chủ nâng cao**
 
 Mã nguồn được quản lý tại repository này. Tài liệu báo cáo và phân công chi tiết lưu riêng trên Google Drive của nhóm.
 
